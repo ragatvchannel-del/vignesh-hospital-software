@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { FormMessage } from "@/components/form-message";
 import { cancelOnlineBooking, confirmUpiBooking, flagBookingProblem } from "./actions";
 
-export function DeskBookingActions({ bookingId, upiReference }: { bookingId: string; upiReference: string | null }) {
+export function DeskBookingActions({ bookingId, upiReference, online }: { bookingId: string; upiReference: string | null; online: boolean }) {
   const [confirmState, confirmAction, confirmPending] = useActionState(confirmUpiBooking, undefined);
   const [problemState, problemAction, problemPending] = useActionState(flagBookingProblem, undefined);
   const [cancelState, cancelAction, cancelPending] = useActionState(cancelOnlineBooking, undefined);
@@ -15,7 +15,7 @@ export function DeskBookingActions({ bookingId, upiReference }: { bookingId: str
         <input type="hidden" name="bookingId" value={bookingId} />
         <input type="hidden" name="reference" value={upiReference ?? ""} />
         <button type="submit" className="button button-small" disabled={confirmPending}>
-          {confirmPending ? "Confirming…" : "Confirm payment & book"}
+          {confirmPending ? "Checking…" : online ? "Check Cashfree payment" : "Confirm payment & book"}
         </button>
       </form>
       <FormMessage error={confirmState?.error} success={confirmState?.success} />

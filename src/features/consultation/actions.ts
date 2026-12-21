@@ -14,15 +14,23 @@ import { addDays, dayToDb, dbToDay, isDay, today } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { requireModule, requireSignedIn } from "@/lib/session";
 import { siteUrl } from "@/lib/site";
-import { createOrder, gatewayReady } from "./cashfree";
-import { confirmBookingInTx } from "./confirm";
+import { createOrder, gatewayMode, gatewayReady } from "./cashfree";
+import { confirmBooking } from "./confirm";
+import { settleGatewayPayment } from "./gateway";
 import { ensureRoom, joinUrl, videoReady } from "./daily";
 import {
   BOOK_DAYS_AHEAD, DESK_ROLES, isUpiId, isUtr, MAX_UNPAID_PER_PHONE, SETTINGS_ROLES, UNPAID_HOURS,
   type RxItem,
 } from "./rules";
 
-export type ConsultState = { error?: string; success?: string; code?: string; values?: Record<string, string> } | undefined;
+export type ConsultState = {
+  error?: string;
+  success?: string;
+  code?: string;
+  values?: Record<string, string>;
+  /** Opens Cashfree's checkout in the browser. */
+  checkout?: { paymentSessionId: string; mode: "sandbox" | "production" };
+} | undefined;
 
 const id = z.string().min(1).max(60);
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`);
@@ -163,9 +171,7 @@ export async function confirmFreeBooking(_: ConsultState, form: FormData): Promi
   if (booking.status === "CONFIRMED") return { success: "Already confirmed." };
   if (booking.status === "CANCELLED") return { error: "This booking has been cancelled." };
 
-  const result = await db.$transaction((tx) =>
-    confirmBookingInTx(tx, { bookingId: booking.id, payBy: "FREE", staffUserId: null }),
-  );
+  const result = await confirmBooking({ bookingId: booking.id, payBy: "FREE", staffUserId: null });
   if ("error" in result) return { error: result.error };
   revalidatePath(`/book/${code}`);
   revalidatePath("/consultation", "layout");
@@ -182,6 +188,10 @@ export async function submitUpiReference(_: ConsultState, form: FormData): Promi
   if (!booking) return { error: "This booking could not be found." };
   if (booking.status === "CONFIRMED") return { success: "Already confirmed." };
   if (booking.status === "CANCELLED") return { error: "This booking has been cancelled." };
+  if (booking.feePaise <= 0) return { error: "No payment is needed for this booking." };
+  // One UPI payment can pay for one booking only.
+  const reused = await db.onlineBooking.findFirst({ where: { upiReference: ref, id: { not: booking.id } }, select: { id: true } });
+  if (reused) return { error: "This UTR number has already been used for another booking. Check the number in your payment app." };
 
   await db.onlineBooking.update({
     where: { id: booking.id },
@@ -193,39 +203,40 @@ export async function submitUpiReference(_: ConsultState, form: FormData): Promi
 }
 
 export async function startGatewayPayment(_: ConsultState, form: FormData): Promise<ConsultState> {
-  if (!gatewayReady()) return { error: "Online payment gateway is not configured." };
+  if (!gatewayReady()) return { error: "Online payment is not available right now. Pay by UPI or call the hospital." };
   const code = String(form.get("code") ?? "").trim();
   const booking = await db.onlineBooking.findUnique({ where: { code } });
   if (!booking) return { error: "This booking could not be found." };
-  if (booking.status === "CONFIRMED") return { success: "Already confirmed." };
+  if (booking.status === "CONFIRMED") redirect(`/book/${code}`);
   if (booking.status === "CANCELLED") return { error: "This booking has been cancelled." };
+  if (booking.status === "CHECKING_PAYMENT") return { error: "Your payment is being checked by the hospital. Please wait for their confirmation." };
   if (booking.feePaise <= 0) return { error: "No payment is needed for this booking." };
 
-  const orderId = booking.gatewayOrderId ?? `vh_${booking.id}_${Date.now()}`;
+  // An earlier attempt may already have gone through.
+  if (booking.gatewayOrderId) {
+    const earlier = await settleGatewayPayment(booking.id);
+    if (earlier === "PAID" || earlier === "PAID_NEEDS_DESK") redirect(`/book/${code}`);
+  }
+
+  // A fresh order for each attempt; Cashfree does not take the same order id twice.
+  const orderId = `vh_${booking.id}_${Date.now().toString(36)}`;
   const origin = await siteUrl();
+  let paymentSessionId: string | undefined;
   try {
     const order = await createOrder({
       orderId,
       paise: booking.feePaise,
-      customer: { id: booking.phone, name: booking.name, phone: booking.phone },
-      returnUrl: `${origin}/book/${code}?order_id=${encodeURIComponent(orderId)}`,
-      note: "Online video consultation",
+      customer: { id: `p${booking.phone}`, name: booking.name, phone: booking.phone },
+      returnUrl: `${origin}/book/${code}?paid=1`,
+      note: `Online consultation ${booking.code.slice(0, 6).toUpperCase()}`,
     });
-    if (!booking.gatewayOrderId) {
-      await db.onlineBooking.update({
-        where: { id: booking.id },
-        data: { gatewayOrderId: orderId, payBy: "GATEWAY" },
-      });
-    }
-    if (!order.payment_session_id) return { error: "Payment session could not be created. Try UPI or call the hospital." };
-    // Redirect to Cashfree hosted checkout when available, otherwise return session notice.
-    redirect(`https://payments${process.env.CASHFREE_ENV === "production" ? "" : "-test"}.cashfree.com/links?session=${encodeURIComponent(order.payment_session_id)}`);
-  } catch (error) {
-    if (error && typeof error === "object" && "digest" in error && String((error as { digest?: string }).digest).startsWith("NEXT_REDIRECT")) {
-      throw error;
-    }
-    return { error: error instanceof Error ? error.message : "Could not start online payment." };
+    paymentSessionId = order.payment_session_id;
+  } catch {
+    return { error: "The payment page could not be opened. Try again in a minute, or pay by UPI." };
   }
+  if (!paymentSessionId) return { error: "The payment page could not be opened. Try again in a minute, or pay by UPI." };
+  await db.onlineBooking.update({ where: { id: booking.id }, data: { gatewayOrderId: orderId, payBy: "GATEWAY", problem: null } });
+  return { checkout: { paymentSessionId, mode: gatewayMode() } };
 }
 
 /* ────────────────────── Staff booking confirmation ──────────────────────── */
@@ -241,20 +252,29 @@ export async function confirmUpiBooking(_: ConsultState, form: FormData): Promis
   const user = await requireDeskUser();
   const bookingId = String(form.get("bookingId") ?? "");
   const reference = text(60).parse(String(form.get("reference") ?? ""));
+  const booking = await db.onlineBooking.findUnique({ where: { id: bookingId }, select: { id: true, payBy: true, gatewayOrderId: true } });
+  if (!booking) return { error: "This booking could not be found." };
 
-  const result = await db.$transaction((tx) =>
-    confirmBookingInTx(tx, {
-      bookingId,
-      payBy: "UPI",
-      staffUserId: user.id,
-      reference: reference || undefined,
-    }),
-  );
+  if (booking.payBy === "GATEWAY" && booking.gatewayOrderId) {
+    // Only Cashfree can say an online payment was made.
+    const settled = await settleGatewayPayment(booking.id);
+    revalidatePath("/consultation", "layout");
+    if (settled === "PAID") redirect(`/consultation/bookings?confirmed=${booking.id}`);
+    if (settled === "PAID_NEEDS_DESK") {
+      const fresh = await db.onlineBooking.findUnique({ where: { id: booking.id }, select: { problem: true } });
+      return { error: fresh?.problem ?? "Paid, but the visit could not be booked." };
+    }
+    if (settled === "NOT_PAID") return { error: "Cashfree says this booking is not paid yet." };
+    return { error: "Cashfree could not be reached. Try again in a minute." };
+  }
+
+  const result = await confirmBooking({ bookingId, payBy: "UPI", staffUserId: user.id, reference: reference || undefined });
   if ("error" in result) return { error: result.error };
   revalidatePath("/consultation", "layout");
   revalidatePath("/appointments", "layout");
   revalidatePath("/billing", "layout");
-  return { success: "Booking confirmed and appointment created." };
+  // The row leaves the "to check" list, so show the result and the join link at the top.
+  redirect(`/consultation/bookings?confirmed=${bookingId}`);
 }
 
 export async function flagBookingProblem(_: ConsultState, form: FormData): Promise<ConsultState> {
@@ -306,7 +326,7 @@ export async function cancelOnlineBooking(_: ConsultState, form: FormData): Prom
   });
   revalidatePath("/consultation", "layout");
   revalidatePath(`/book/${booking.code}`);
-  return { success: "Booking cancelled." };
+  redirect(`/consultation/bookings?cancelled=${bookingId}`);
 }
 
 /* ──────────────────────────── Admin settings ────────────────────────────── */

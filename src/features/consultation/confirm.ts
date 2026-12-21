@@ -6,21 +6,51 @@ import { bookSlot } from "@/features/appointments/book";
 import { calculateBill } from "@/features/billing/money";
 import { financialYearOf } from "@/features/billing/rules";
 import { writeAudit } from "@/lib/audit";
-import { dbToDay, today } from "@/lib/dates";
+import { dayToDb, dbToDay, today } from "@/lib/dates";
+import { db } from "@/lib/db";
+import { SYSTEM_USERNAME } from "./rules";
+
+/** Stops a confirmation and undoes everything it did so far. */
+class BookingProblem extends Error {}
+
+
+/**
+ * The staff account that automatic confirmations are recorded under, so bills
+ * and the audit log say "Online booking" rather than naming a real person.
+ * It is never active, so nobody can sign in with it.
+ */
+async function systemUserId(tx: Prisma.TransactionClient) {
+  const user = await tx.user.upsert({
+    where: { username: SYSTEM_USERNAME },
+    create: {
+      username: SYSTEM_USERNAME, name: "Online booking", role: "RECEPTION",
+      passwordHash: "!", mustChangePassword: false, active: false,
+    },
+    update: {},
+    select: { id: true },
+  });
+  return user.id;
+}
+
+type ConfirmInput = { bookingId: string; payBy: BookingPayBy; staffUserId: string | null; reference?: string | null };
+
+/** Confirms a booking in its own transaction; a problem leaves nothing half-done. */
+export async function confirmBooking(input: ConfirmInput) {
+  try {
+    return await db.$transaction((tx) => confirmBookingInTx(tx, input));
+  } catch (error) {
+    if (error instanceof BookingProblem) return { error: error.message } as const;
+    throw error;
+  }
+}
 
 /**
  * Turns a paid (or free) online booking into a patient record (if new), an
  * online appointment with a join code, and a consultation bill with payment.
  */
-export async function confirmBookingInTx(
-  tx: Prisma.TransactionClient,
-  input: {
-    bookingId: string;
-    payBy: BookingPayBy;
-    staffUserId: string | null;
-    reference?: string | null;
-  },
-) {
+async function confirmBookingInTx(tx: Prisma.TransactionClient, input: ConfirmInput) {
+  // Lock the booking, so a desk click and a payment return cannot both confirm it.
+  await tx.$queryRaw`SELECT "id" FROM "OnlineBooking" WHERE "id" = ${input.bookingId} FOR UPDATE`;
   const booking = await tx.onlineBooking.findUnique({ where: { id: input.bookingId } });
   if (!booking) return { error: "The booking could not be found." } as const;
   if (booking.status === "CONFIRMED" && booking.appointmentId) {
@@ -30,8 +60,7 @@ export async function confirmBookingInTx(
     return { error: "This booking has been cancelled." } as const;
   }
 
-  // Record who owns automated confirmations (gateway / free) on bill/payment FKs.
-  const recordUserId = input.staffUserId ?? booking.doctorId;
+  const recordUserId = input.staffUserId ?? (await systemUserId(tx));
 
   // Match an existing patient with the same phone and name, otherwise register one.
   let patientId = booking.patientId;
@@ -43,13 +72,15 @@ export async function confirmBookingInTx(
     if (existing) {
       patientId = existing.id;
     } else {
-      const birthYear = new Date().getUTCFullYear() - booking.age;
+      // Same estimate as the front desk: this date, so many years ago.
+      const now = today();
+      const dob = dayToDb(`${Number(now.slice(0, 4)) - booking.age}${now.slice(4).replace("-02-29", "-02-28")}`);
       const patient = await tx.patient.create({
         data: {
           name: booking.name,
           phone: booking.phone,
           gender: booking.gender,
-          dateOfBirth: new Date(Date.UTC(birthYear, 0, 1)),
+          dateOfBirth: dob,
           dobEstimated: true,
         },
         select: { id: true },
@@ -75,7 +106,7 @@ export async function confirmBookingInTx(
     arrived: false,
     userId: recordUserId,
   });
-  if ("error" in slot) return { error: slot.error } as const;
+  if ("error" in slot) throw new BookingProblem(slot.error);
 
   let billId: string | null = null;
   if (booking.feePaise > 0) {

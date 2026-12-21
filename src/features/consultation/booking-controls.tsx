@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { FormMessage } from "@/components/form-message";
 import { SESSION_LABELS } from "@/features/appointments/status";
 import type { SessionOption } from "@/features/appointments/queries";
@@ -97,15 +97,54 @@ export function FreeConfirmButton({ code }: { code: string }) {
   );
 }
 
+type CashfreeCheckout = { checkout: (options: { paymentSessionId: string; redirectTarget: "_self" }) => Promise<{ error?: { message?: string } }> };
+declare global {
+  interface Window { Cashfree?: (options: { mode: "sandbox" | "production" }) => CashfreeCheckout }
+}
+
+/** Cashfree's own script, loaded only when the patient chooses to pay online. */
+function loadCashfree() {
+  return new Promise<NonNullable<Window["Cashfree"]>>((resolve, reject) => {
+    if (window.Cashfree) return resolve(window.Cashfree);
+    const script = document.createElement("script");
+    script.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
+    script.onload = () => (window.Cashfree ? resolve(window.Cashfree) : reject(new Error("not loaded")));
+    script.onerror = () => reject(new Error("not loaded"));
+    document.head.appendChild(script);
+  });
+}
+
 export function GatewayPayButton({ code, amountLabel }: { code: string; amountLabel: string }) {
   const [state, action, pending] = useActionState(startGatewayPayment, undefined);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
+  const session = state?.checkout;
+
+  useEffect(() => {
+    if (!session) return;
+    let stopped = false;
+    // Starting the checkout from an effect is how an external payment page is opened.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOpening(true);
+    loadCashfree()
+      .then((Cashfree) => Cashfree({ mode: session.mode }).checkout({ paymentSessionId: session.paymentSessionId, redirectTarget: "_self" }))
+      .then((result) => {
+        if (!stopped && result?.error) setProblem(result.error.message ?? "The payment could not be started.");
+      })
+      .catch(() => !stopped && setProblem("The payment page could not be opened. Check your internet, or pay by UPI."))
+      .finally(() => !stopped && setOpening(false));
+    return () => { stopped = true; };
+  }, [session]);
+
+  const busy = pending || opening;
   return (
-    <form action={action} className="space-y-3">
+    <form action={(form) => { setProblem(null); action(form); }} className="space-y-3">
       <input type="hidden" name="code" value={code} />
-      <FormMessage error={state?.error} />
-      <button type="submit" className="button w-full" disabled={pending}>
-        {pending ? "Opening payment…" : `Pay ${amountLabel} online`}
+      <FormMessage error={problem ?? state?.error} />
+      <button type="submit" className="button w-full" disabled={busy}>
+        {busy ? "Opening payment…" : `Pay ${amountLabel} online`}
       </button>
+      <p className="text-center text-xs text-muted">UPI, cards and net banking, on Cashfree&apos;s secure page.</p>
     </form>
   );
 }

@@ -1,11 +1,16 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { SESSION_LABELS } from "@/features/appointments/status";
 import { formatMoney } from "@/features/billing/money";
+import { getSettings } from "@/features/billing/queries";
+import { CopyLink } from "@/features/consultation/copy-link";
 import { DeskBookingActions } from "@/features/consultation/desk-actions";
+import { MessageButtons } from "@/features/crm/message-buttons";
+import { db } from "@/lib/db";
+import { siteUrl } from "@/lib/site";
 import { listOnlineBookings } from "@/features/consultation/queries";
 import { bookingRef, DESK_ROLES, PAY_BY_LABELS, STATUS_LABELS, STATUS_STYLES } from "@/features/consultation/rules";
 import type { OnlineBookingStatus } from "@/generated/prisma/enums";
@@ -13,6 +18,38 @@ import { dbToDay, formatClock, formatDay } from "@/lib/dates";
 import { requireSignedIn } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Online bookings" };
+
+/** What just happened to a booking, with the join link ready to send. */
+async function DoneNotice({ bookingId, kind }: { bookingId: string; kind: "confirmed" | "cancelled" }) {
+  const booking = await db.onlineBooking.findUnique({
+    where: { id: bookingId },
+    select: {
+      name: true, phone: true, status: true, date: true, session: true, patientId: true,
+      doctor: { select: { name: true } },
+      appointment: { select: { id: true, token: true, joinCode: true } },
+    },
+  });
+  if (!booking) return null;
+  if (kind === "cancelled" || booking.status === "CANCELLED") {
+    return <p className="mb-5 rounded-md bg-neutral-soft px-4 py-3">Booking for <strong>{booking.name}</strong> cancelled. The patient sees this on their booking page.</p>;
+  }
+  if (!booking.appointment?.joinCode) return null;
+  const [origin, settings] = await Promise.all([siteUrl(), getSettings()]);
+  const link = `${origin}/join/${booking.appointment.joinCode}`;
+  const when = `${formatDay(dbToDay(booking.date), { weekday: "long", day: "numeric", month: "long" })} (${SESSION_LABELS[booking.session].toLowerCase()})`;
+  const text = `Dear ${booking.name}, your online consultation with ${booking.doctor.name} on ${when} is confirmed, token ${booking.appointment.token}. Join from your phone at your time: ${link} - ${settings.name}`;
+  return (
+    <section className="mb-6 rounded-md border border-brand/30 bg-brand-soft p-4 sm:p-5">
+      <p className="flex items-center gap-2 font-medium text-brand-dark"><CircleCheck size={18} aria-hidden />Confirmed: {booking.name}, token {booking.appointment.token}, {when}.</p>
+      <p className="mt-1 mb-3 text-sm">Send the patient their join link now:</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <MessageButtons compact phone={booking.phone} text={text} log={{ appointmentId: booking.appointment.id, patientId: booking.patientId ?? undefined }} />
+        <CopyLink url={link} compact />
+        <Link href={`/appointments/${booking.appointment.id}`} className="link text-sm">Open appointment</Link>
+      </div>
+    </section>
+  );
+}
 
 const FILTERS: { key: string; label: string; value?: OnlineBookingStatus }[] = [
   { key: "ALL", label: "All" },
@@ -29,9 +66,14 @@ export default async function OnlineBookingsPage({ searchParams }: Props) {
   if (user.mustChangePassword) redirect("/account");
   if (!DESK_ROLES.includes(user.role)) redirect("/no-access");
 
-  const statusParam = typeof (await searchParams).status === "string" ? String((await searchParams).status) : "ALL";
+  const params = await searchParams;
+  const statusParam = typeof params.status === "string" ? params.status : "ALL";
   const activeFilter = FILTERS.find((f) => f.key === statusParam) ?? FILTERS[0];
-  const bookings = await listOnlineBookings(activeFilter.value);
+  const [bookings, notice] = await Promise.all([
+    listOnlineBookings(activeFilter.value),
+    typeof params.confirmed === "string" ? DoneNotice({ bookingId: params.confirmed, kind: "confirmed" })
+      : typeof params.cancelled === "string" ? DoneNotice({ bookingId: params.cancelled, kind: "cancelled" }) : null,
+  ]);
 
   return (
     <>
@@ -45,6 +87,7 @@ export default async function OnlineBookingsPage({ searchParams }: Props) {
       >
         Verify UPI payments and confirm patient-booked online consultations.
       </PageHeader>
+      {notice}
 
       <div className="mb-5 flex flex-wrap gap-2">
         {FILTERS.map((filter) => (
@@ -98,7 +141,7 @@ export default async function OnlineBookingsPage({ searchParams }: Props) {
                 </div>
 
                 {(booking.status === "CHECKING_PAYMENT" || booking.status === "AWAITING_PAYMENT") && (
-                  <DeskBookingActions bookingId={booking.id} upiReference={booking.upiReference} />
+                  <DeskBookingActions bookingId={booking.id} upiReference={booking.upiReference} online={booking.payBy === "GATEWAY" && Boolean(booking.gatewayOrderId)} />
                 )}
               </li>
             );

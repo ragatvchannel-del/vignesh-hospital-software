@@ -8,6 +8,7 @@ import { writeAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
 import { requireModule } from "@/lib/session";
+import { SYSTEM_USERNAME } from "@/features/consultation/rules";
 
 export type StaffFormState =
   | { error?: string; success?: string; values?: Record<string, string> }
@@ -57,6 +58,10 @@ export async function addStaff(_: StaffFormState, form: FormData): Promise<Staff
   return { success: `${data.name} can now sign in as "${data.username}".` };
 }
 
+/** The software's own disabled account must never be switched on or given a password. */
+const isSystemAccount = async (id: string) =>
+  Boolean(await db.user.findFirst({ where: { id, username: SYSTEM_USERNAME }, select: { id: true } }));
+
 const updateSchema = z.object({ id: z.string().min(1), role, active: z.enum(["true", "false"]) });
 
 export async function updateStaff(_: StaffFormState, form: FormData): Promise<StaffFormState> {
@@ -66,6 +71,7 @@ export async function updateStaff(_: StaffFormState, form: FormData): Promise<St
   const { id } = parsed.data;
   // This also guarantees at least one working admin always remains.
   if (id === admin.id) return { error: "You cannot change your own role or status." };
+  if (await isSystemAccount(id)) return { error: "This account is used by the software and cannot be changed." };
 
   const next = { role: parsed.data.role, active: parsed.data.active === "true" };
   await db.$transaction(async (tx) => {
@@ -88,6 +94,7 @@ export async function resetPassword(_: StaffFormState, form: FormData): Promise<
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { id } = parsed.data;
   if (id === admin.id) return { error: "Change your own password from My account." };
+  if (await isSystemAccount(id)) return { error: "This account is used by the software and cannot be changed." };
 
   const passwordHash = await hashPassword(parsed.data.password);
   await db.$transaction(async (tx) => {

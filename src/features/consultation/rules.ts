@@ -3,6 +3,8 @@ import type { BookingPayBy, OnlineBookingStatus, Role } from "@/generated/prisma
 /** Who confirms UPI payments and changes online booking settings. */
 export const DESK_ROLES: Role[] = ["ADMIN", "RECEPTION"];
 export const SETTINGS_ROLES: Role[] = ["ADMIN"];
+/** The disabled account automatic online confirmations are recorded under. Hidden from the Staff page. */
+export const SYSTEM_USERNAME = "online-booking";
 
 /** How far ahead patients can book online. */
 export const BOOK_DAYS_AHEAD = 14;

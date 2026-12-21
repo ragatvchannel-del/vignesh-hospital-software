@@ -8,12 +8,11 @@ import { SESSION_LABELS } from "@/features/appointments/status";
 import { formatMoney } from "@/features/billing/money";
 import { getSettings } from "@/features/billing/queries";
 import { FreeConfirmButton, GatewayPayButton, UpiReferenceForm } from "@/features/consultation/booking-controls";
-import { gatewayReady, getOrder } from "@/features/consultation/cashfree";
-import { confirmBookingInTx } from "@/features/consultation/confirm";
+import { gatewayReady } from "@/features/consultation/cashfree";
+import { settleGatewayPayment } from "@/features/consultation/gateway";
 import { bookingByCode } from "@/features/consultation/queries";
 import { bookingRef, STATUS_LABELS, STATUS_STYLES, upiLink } from "@/features/consultation/rules";
 import { dbToDay, formatDay } from "@/lib/dates";
-import { db } from "@/lib/db";
 
 export const metadata: Metadata = { title: "Your online booking" };
 
@@ -29,31 +28,12 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
   if (!initialBooking) notFound();
 
   let booking = initialBooking;
-  // Verify Cashfree order server-side when returning from the gateway.
-  if (
-    booking.status === "AWAITING_PAYMENT" &&
-    booking.gatewayOrderId &&
-    gatewayReady() &&
-    typeof query.order_id === "string" &&
-    query.order_id === booking.gatewayOrderId
-  ) {
-    try {
-      const order = await getOrder(booking.gatewayOrderId);
-      if (order.order_status === "PAID") {
-        await db.$transaction((tx) =>
-          confirmBookingInTx(tx, {
-            bookingId: booking.id,
-            payBy: "GATEWAY",
-            staffUserId: null,
-            reference: order.order_id,
-          }),
-        );
-        booking = (await bookingByCode(code)) ?? booking;
-      }
-    } catch {
-      // Gateway verification failure leaves the booking awaiting payment so the patient can retry.
-    }
+  // Coming back from Cashfree, or opening the page again later: ask Cashfree whether it was paid.
+  if (booking.gatewayOrderId && (booking.status === "AWAITING_PAYMENT" || booking.status === "CHECKING_PAYMENT") && !booking.problem) {
+    const settled = await settleGatewayPayment(booking.id);
+    if (settled !== "UNKNOWN") booking = (await bookingByCode(code)) ?? booking;
   }
+  const backFromGateway = query.paid === "1" && booking.status === "AWAITING_PAYMENT";
 
   const ref = bookingRef(booking.code);
   const day = dbToDay(booking.date);
@@ -133,7 +113,7 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
             </div>
           )}
 
-          {booking.status === "CHECKING_PAYMENT" && (
+          {booking.status === "CHECKING_PAYMENT" && booking.payBy === "UPI" && (
             <div className="rounded-md bg-wait-soft px-4 py-3 text-sm text-wait">
               We have received your UPI reference (<strong>{booking.upiReference}</strong>). The hospital desk will verify it and confirm your booking shortly. Bookmark or refresh this page to get your video call link.
             </div>
@@ -145,6 +125,11 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
 
           {booking.status === "AWAITING_PAYMENT" && booking.feePaise > 0 && (
             <div className="space-y-5">
+              {backFromGateway && (
+                <p className="rounded-md bg-wait-soft px-4 py-3 text-sm text-wait">
+                  The payment is not complete yet. If money was taken from your account, wait a minute and refresh this page; it confirms by itself once the payment reaches us. Otherwise, try again.
+                </p>
+              )}
               {gatewayReady() && <GatewayPayButton code={booking.code} amountLabel={feeLabel} />}
 
               {qrDataUrl && payHref && (
