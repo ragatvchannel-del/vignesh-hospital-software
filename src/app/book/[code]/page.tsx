@@ -1,0 +1,190 @@
+import { CalendarDays, CheckCircle2, FileText, Video } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import QRCode from "qrcode";
+import { Mark } from "@/components/mark";
+import { SESSION_LABELS } from "@/features/appointments/status";
+import { formatMoney } from "@/features/billing/money";
+import { getSettings } from "@/features/billing/queries";
+import { FreeConfirmButton, GatewayPayButton, UpiReferenceForm } from "@/features/consultation/booking-controls";
+import { gatewayReady, getOrder } from "@/features/consultation/cashfree";
+import { confirmBookingInTx } from "@/features/consultation/confirm";
+import { bookingByCode } from "@/features/consultation/queries";
+import { bookingRef, STATUS_LABELS, STATUS_STYLES, upiLink } from "@/features/consultation/rules";
+import { dbToDay, formatDay } from "@/lib/dates";
+import { db } from "@/lib/db";
+
+export const metadata: Metadata = { title: "Your online booking" };
+
+type Props = {
+  params: Promise<{ code: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function PublicBookingStatusPage({ params, searchParams }: Props) {
+  const { code } = await params;
+  const query = await searchParams;
+  const [initialBooking, settings] = await Promise.all([bookingByCode(code), getSettings()]);
+  if (!initialBooking) notFound();
+
+  let booking = initialBooking;
+  // Verify Cashfree order server-side when returning from the gateway.
+  if (
+    booking.status === "AWAITING_PAYMENT" &&
+    booking.gatewayOrderId &&
+    gatewayReady() &&
+    typeof query.order_id === "string" &&
+    query.order_id === booking.gatewayOrderId
+  ) {
+    try {
+      const order = await getOrder(booking.gatewayOrderId);
+      if (order.order_status === "PAID") {
+        await db.$transaction((tx) =>
+          confirmBookingInTx(tx, {
+            bookingId: booking.id,
+            payBy: "GATEWAY",
+            staffUserId: null,
+            reference: order.order_id,
+          }),
+        );
+        booking = (await bookingByCode(code)) ?? booking;
+      }
+    } catch {
+      // Gateway verification failure leaves the booking awaiting payment so the patient can retry.
+    }
+  }
+
+  const ref = bookingRef(booking.code);
+  const day = dbToDay(booking.date);
+  const feeLabel = booking.feePaise === 0 ? "Free" : formatMoney(booking.feePaise);
+
+  let qrDataUrl: string | null = null;
+  let payHref: string | null = null;
+  if (booking.status === "AWAITING_PAYMENT" && booking.feePaise > 0 && settings.upiId) {
+    payHref = upiLink({
+      upiId: settings.upiId,
+      upiName: settings.upiName || settings.name,
+      paise: booking.feePaise,
+      note: ref,
+    });
+    qrDataUrl = await QRCode.toDataURL(payHref, { width: 220, margin: 1 });
+  }
+
+  return (
+    <div className="min-h-dvh bg-canvas px-4 py-8 sm:py-12">
+      <main className="mx-auto max-w-lg space-y-6">
+        <div className="flex items-center gap-3">
+          <Mark />
+          <div>
+            <p className="text-lg font-semibold">{settings.name}</p>
+            <p className="text-sm text-muted">Booking reference {ref}</p>
+          </div>
+        </div>
+
+        <section className="card space-y-5 p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-semibold">{booking.name}</h1>
+              <p className="text-sm text-muted">{booking.doctor.name}{booking.doctor.speciality ? `, ${booking.doctor.speciality}` : ""}</p>
+            </div>
+            <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLES[booking.status]}`}>
+              {STATUS_LABELS[booking.status]}
+            </span>
+          </div>
+
+          <dl className="space-y-2.5 border-y border-line py-4 text-sm">
+            <div className="flex items-center justify-between gap-4">
+              <dt className="flex items-center gap-1.5 text-muted"><CalendarDays size={14} aria-hidden />Session</dt>
+              <dd className="font-medium">{formatDay(day)}, {SESSION_LABELS[booking.session].toLowerCase()}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-muted">Fee</dt>
+              <dd className="font-medium">{feeLabel}</dd>
+            </div>
+            {booking.appointment && (
+              <div className="flex items-center justify-between gap-4">
+                <dt className="text-muted">Token</dt>
+                <dd className="font-semibold text-brand">{booking.appointment.token}</dd>
+              </div>
+            )}
+          </dl>
+
+          {booking.problem && (
+            <p className="rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
+              {booking.problem}
+            </p>
+          )}
+
+          {booking.status === "CONFIRMED" && booking.appointment?.joinCode && (
+            <div className="space-y-3">
+              <p className="flex items-center gap-2 rounded-md bg-brand-soft px-4 py-3 text-sm font-medium text-brand-dark">
+                <CheckCircle2 size={18} aria-hidden />
+                Your online consultation is confirmed.
+              </p>
+              <Link href={`/join/${booking.appointment.joinCode}`} className="button w-full">
+                <Video size={16} aria-hidden />Open video call page
+              </Link>
+              {booking.appointment.prescription && (
+                <Link href={`/rx/${booking.appointment.prescription.code}`} className="button-quiet w-full">
+                  <FileText size={16} aria-hidden />View prescription
+                </Link>
+              )}
+            </div>
+          )}
+
+          {booking.status === "CHECKING_PAYMENT" && (
+            <div className="rounded-md bg-wait-soft px-4 py-3 text-sm text-wait">
+              We have received your UPI reference (<strong>{booking.upiReference}</strong>). The hospital desk will verify it and confirm your booking shortly. Bookmark or refresh this page to get your video call link.
+            </div>
+          )}
+
+          {booking.status === "AWAITING_PAYMENT" && booking.feePaise === 0 && (
+            <FreeConfirmButton code={booking.code} />
+          )}
+
+          {booking.status === "AWAITING_PAYMENT" && booking.feePaise > 0 && (
+            <div className="space-y-5">
+              {gatewayReady() && <GatewayPayButton code={booking.code} amountLabel={feeLabel} />}
+
+              {qrDataUrl && payHref && (
+                <div className="space-y-4 rounded-md border border-line p-4">
+                  <div className="text-center">
+                    <p className="font-medium">Pay {feeLabel} by UPI</p>
+                    <p className="text-xs text-muted">Scan the QR code or tap below to open your UPI app</p>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={qrDataUrl} alt={`UPI QR code to pay ${feeLabel}`} width={220} height={220} className="mx-auto my-3 rounded border border-line bg-white p-1" />
+                    <p className="text-xs text-muted">UPI ID: <strong>{settings.upiId}</strong></p>
+                    <a href={payHref} className="button-quiet mt-3 w-full">Open UPI app</a>
+                  </div>
+                  <div className="border-t border-line pt-4">
+                    <UpiReferenceForm code={booking.code} />
+                  </div>
+                </div>
+              )}
+
+              {!gatewayReady() && !qrDataUrl && (
+                <p className="rounded-md bg-wait-soft px-4 py-3 text-sm text-wait">
+                  Online payment is not set up yet.
+                  {settings.phone && ` Please call ${settings.phone} to confirm booking ${ref}.`}
+                </p>
+              )}
+            </div>
+          )}
+
+          {booking.status === "CANCELLED" && (
+            <p className="text-sm text-muted">
+              This booking is cancelled. <Link href="/book" className="link">Book again</Link>
+            </p>
+          )}
+        </section>
+
+        {settings.phone && (
+          <p className="text-center text-sm text-muted">
+            Questions? Call <a href={`tel:${settings.phone}`} className="link">{settings.phone}</a> and share <strong>{ref}</strong>.
+          </p>
+        )}
+      </main>
+    </div>
+  );
+}

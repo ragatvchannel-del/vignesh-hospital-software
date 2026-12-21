@@ -7,6 +7,7 @@ import { AppointmentList } from "@/features/appointments/appointment-list";
 import { DayControls } from "@/features/appointments/day-controls";
 import { listAppointments, listDoctors, type AppointmentRow } from "@/features/appointments/queries";
 import { SESSION_LABELS, SESSIONS } from "@/features/appointments/status";
+import { checkingPaymentCount } from "@/features/consultation/queries";
 import { addDays, formatDay, isDay, today } from "@/lib/dates";
 import { requireModule } from "@/lib/session";
 
@@ -20,7 +21,10 @@ export default async function AppointmentsPage({ searchParams }: Props) {
   const now = today();
   const day = isDay(params.date) ? params.date : now;
   const isDoctor = user.role === "DOCTOR";
-  const doctors = isDoctor ? [] : await listDoctors();
+  const [doctors, pendingOnline] = await Promise.all([
+    isDoctor ? Promise.resolve([]) : listDoctors(),
+    isDoctor ? Promise.resolve(0) : checkingPaymentCount(),
+  ]);
   // A doctor only ever sees their own list, whatever the address says.
   const doctorId = isDoctor ? user.id : doctors.find((doctor) => doctor.id === params.doctor)?.id;
   const rows = await listAppointments(day, doctorId);
@@ -38,6 +42,11 @@ export default async function AppointmentsPage({ searchParams }: Props) {
         title={isDoctor ? "My appointments" : "Appointments"}
         actions={
           <>
+            {!isDoctor && (
+              <Link href="/consultation/bookings" className="button-quiet">
+                Online bookings{pendingOnline > 0 ? ` (${pendingOnline})` : ""}
+              </Link>
+            )}
             {user.role === "ADMIN" && <Link href="/appointments/hours" className="button-quiet"><Clock size={16} aria-hidden />Doctor hours</Link>}
             {!isDoctor && <Link href="/appointments/new" className="button"><CalendarPlus size={18} aria-hidden />Book appointment</Link>}
           </>

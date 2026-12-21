@@ -63,10 +63,6 @@ export const MODULES = {
     label: "Online consultation",
     summary: "Video calls and prescriptions",
     roles: ["ADMIN", "DOCTOR"],
-    planned: {
-      step: 7,
-      features: ["Online booking page for patients", "Video call with the patient", "Prescription", "Online payment"],
-    },
   },
   staff: {
     href: "/staff",

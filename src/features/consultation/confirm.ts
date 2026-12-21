@@ -56,11 +56,11 @@ export async function confirmBookingInTx(
       });
       patientId = patient.id;
       await writeAudit(tx, {
-        userId: input.staffUserId,
+        userId: recordUserId,
         action: "patient.create-online",
         entity: "Patient",
         entityId: patient.id,
-        details: { bookingId: booking.id },
+        details: { bookingId: booking.id, automatic: !input.staffUserId },
       });
     }
   }
@@ -152,11 +152,11 @@ export async function confirmBookingInTx(
   });
 
   await writeAudit(tx, {
-    userId: input.staffUserId,
+    userId: recordUserId,
     action: "online-booking.confirm",
     entity: "OnlineBooking",
     entityId: booking.id,
-    details: { payBy: input.payBy, appointmentId: slot.appointment.id, billId },
+    details: { payBy: input.payBy, appointmentId: slot.appointment.id, billId, automatic: !input.staffUserId },
   });
 
   return { alreadyConfirmed: false, appointmentId: slot.appointment.id, billId } as const;

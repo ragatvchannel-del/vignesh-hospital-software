@@ -1,3 +1,4 @@
+import { Video } from "lucide-react";
 import Link from "next/link";
 import { StatusBadge } from "@/components/status-badge";
 import { formatAge, formatPhone, GENDER_LABELS } from "@/features/patients/format";
@@ -10,7 +11,7 @@ type Props = { rows: AppointmentRow[]; day: string; today: string };
 export function AppointmentList({ rows, day, today }: Props) {
   return (
     <ul className="divide-y divide-line">
-      {rows.map(({ id, token, status, reason, patient }) => {
+      {rows.map(({ id, token, status, mode, reason, patient }) => {
         const closed = status === "CANCELLED" || status === "NO_SHOW";
         // The list offers only the usual next step; the rest is on the appointment page.
         const steps = closed || status === "DONE" ? [] : nextSteps(status, day, today).slice(0, 1);
@@ -23,9 +24,16 @@ export function AppointmentList({ rows, day, today }: Props) {
               <span className="sr-only">Token </span>{token}
             </span>
             <div className="min-w-0">
-              <Link href={`/appointments/${id}`} className={`font-medium break-words underline-offset-4 hover:underline ${closed ? "text-muted" : ""}`}>
-                {patient.name}
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href={`/appointments/${id}`} className={`font-medium break-words underline-offset-4 hover:underline ${closed ? "text-muted" : ""}`}>
+                  {patient.name}
+                </Link>
+                {mode === "ONLINE" && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-info-soft px-2 py-0.5 text-xs font-medium text-info">
+                    <Video size={12} aria-hidden />Video
+                  </span>
+                )}
+              </div>
               <p className="text-sm break-words text-muted">
                 {GENDER_LABELS[patient.gender]}, {formatAge(patient.dateOfBirth)}, {formatPhone(patient.phone)}
               </p>

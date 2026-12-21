@@ -1,41 +1,68 @@
+import { Video } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
+import { canOpen } from "@/config/modules";
 import { canCancel, nextSteps, SESSION_LABELS } from "@/features/appointments/status";
 import { CancelForm, MoveButtons, NotesForm } from "@/features/appointments/status-actions";
-import { canOpen } from "@/config/modules";
 import { PatientBills } from "@/features/billing/patient-bills";
-import { PatientFollowUps } from "@/features/crm/patient-follow-ups";
 import { billsFor } from "@/features/billing/queries";
+import { CopyLink } from "@/features/consultation/copy-link";
+import { videoReady } from "@/features/consultation/daily";
+import { PrescriptionForm } from "@/features/consultation/prescription-form";
+import { prescriptionFor } from "@/features/consultation/queries";
+import { DoctorJoinButton } from "@/features/consultation/video-button";
+import { MessageButtons } from "@/features/crm/message-buttons";
+import { PatientFollowUps } from "@/features/crm/patient-follow-ups";
 import { formatAge, formatPhone, GENDER_LABELS, patientNumber } from "@/features/patients/format";
 import { dbToDay, formatClock, formatDay, today } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { requireModule } from "@/lib/session";
+import { siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Appointment" };
 
-export default async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) {
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function AppointmentPage({ params, searchParams }: Props) {
   const user = await requireModule("appointments");
   const isDoctor = user.role === "DOCTOR";
+  const isAdmin = user.role === "ADMIN";
+  const visitId = (await params).id;
+  const justBookedOnline = (await searchParams).booked === "online";
+
   const visit = await db.appointment.findFirst({
-    where: { id: (await params).id, ...(isDoctor && { doctorId: user.id }) },
+    where: { id: visitId, ...(isDoctor && { doctorId: user.id }) },
     select: {
-      id: true, date: true, session: true, token: true, status: true, reason: true, cancelReason: true,
-      arrivedAt: true, startedAt: true, finishedAt: true, diagnosis: isDoctor, doctorNotes: isDoctor,
+      id: true, date: true, session: true, token: true, status: true, mode: true, joinCode: true,
+      reason: true, cancelReason: true, arrivedAt: true, startedAt: true, finishedAt: true,
+      diagnosis: isDoctor, doctorNotes: isDoctor,
       doctor: { select: { name: true } }, patient: true,
     },
   });
   if (!visit) notFound();
 
-  const bills = isDoctor ? [] : await billsFor(user, { appointmentId: visit.id });
+  const [bills, rx, origin] = await Promise.all([
+    isDoctor ? Promise.resolve([]) : billsFor(user, { appointmentId: visit.id }),
+    isDoctor ? prescriptionFor(visit.id) : Promise.resolve(null),
+    siteUrl(),
+  ]);
+
   const day = dbToDay(visit.date);
   const { patient } = visit;
   const steps = nextSteps(visit.status, day, today());
+  const joinUrl = visit.mode === "ONLINE" && visit.joinCode ? `${origin}/join/${visit.joinCode}` : null;
+  const ready = videoReady();
+
   const details = [
     ["Doctor", visit.doctor.name],
     ["Date", `${formatDay(day)}, ${SESSION_LABELS[visit.session].toLowerCase()}`],
+    ["Visit type", visit.mode === "ONLINE" ? "Online video consultation" : "In clinic"],
     ["Reason", visit.reason],
     ["Phone", formatPhone(patient.phone)],
     ["Blood group", patient.bloodGroup],
@@ -45,12 +72,59 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
     ["Cancelled because", visit.cancelReason],
   ].filter((row): row is [string, string] => Boolean(row[1]));
 
+  const joinMessage = joinUrl
+    ? `Dear ${patient.name}, your online consultation with ${visit.doctor.name} is on ${formatDay(day)} (${SESSION_LABELS[visit.session].toLowerCase()}), token ${visit.token}. Join the video call here: ${joinUrl}`
+    : "";
+
+  const onlineCard = visit.mode === "ONLINE" && (
+    <section className="card space-y-4 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-lg font-medium">
+          <Video size={18} aria-hidden className="text-brand" />
+          Online consultation
+        </h2>
+        {(isDoctor || isAdmin) && visit.status !== "CANCELLED" && ready && (
+          <DoctorJoinButton appointmentId={visit.id} compact />
+        )}
+      </div>
+
+      {!ready && (
+        <p className="rounded-md bg-wait-soft px-3 py-2 text-sm text-wait">
+          Add DAILY_API_KEY and DAILY_DOMAIN to .env to start video calls.
+        </p>
+      )}
+
+      {joinUrl && visit.status !== "CANCELLED" && (
+        <div className="space-y-3">
+          <div>
+            <p className="text-sm text-muted">Patient&apos;s join link</p>
+            <p className="mt-0.5 break-all text-sm font-medium">{joinUrl}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <CopyLink url={joinUrl} label="Copy join link" compact />
+            <MessageButtons
+              phone={patient.phone}
+              text={joinMessage}
+              log={{ appointmentId: visit.id, patientId: patient.id }}
+              compact
+            />
+          </div>
+        </div>
+      )}
+    </section>
+  );
+
   return (
     <>
       <PageHeader title={`Token ${visit.token}: ${patient.name}`}>
         {patientNumber(patient.number)}, {GENDER_LABELS[patient.gender]}, {formatAge(patient.dateOfBirth)}.{" "}
         <Link href={`/patients/${patient.id}`} className="link">Open patient record</Link>
       </PageHeader>
+      {justBookedOnline && visit.mode === "ONLINE" && (
+        <p className="mb-5 rounded-md bg-brand-soft px-4 py-3 text-sm text-brand-dark">
+          Online consultation booked. Send the patient&apos;s join link below via WhatsApp or SMS.
+        </p>
+      )}
       {patient.allergies && (
         <p className="mb-5 rounded-md bg-danger-soft px-4 py-3 text-danger"><strong>Allergies:</strong> {patient.allergies}</p>
       )}
@@ -70,17 +144,36 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
         </div>
         {!isDoctor && (
           <div className="space-y-6">
+            {onlineCard}
             <PatientBills bills={bills} newHref={visit.status === "CANCELLED" ? undefined : `/billing/new?appointment=${visit.id}`} />
             {canOpen(user.role, "crm") && (
               <PatientFollowUps patientId={patient.id} userId={user.id} appointmentId={visit.id} defaultPurpose="REVIEW_VISIT" withHistory={false} />
             )}
           </div>
         )}
-        {isDoctor && (visit.status === "IN_CONSULTATION" || visit.status === "DONE" ? (
-          <NotesForm id={visit.id} diagnosis={visit.diagnosis ?? ""} doctorNotes={visit.doctorNotes ?? ""} />
-        ) : (
-          <p className="card p-8 text-center text-muted">Call the patient in to write notes.</p>
-        ))}
+        {isDoctor && (
+          <div className="space-y-6">
+            {onlineCard}
+            {visit.status === "IN_CONSULTATION" || visit.status === "DONE" ? (
+              <>
+                <NotesForm id={visit.id} diagnosis={visit.diagnosis ?? ""} doctorNotes={visit.doctorNotes ?? ""} />
+                <PrescriptionForm
+                  appointmentId={visit.id}
+                  initialItems={rx?.items ?? []}
+                  initialAdvice={rx?.advice ?? ""}
+                  initialReviewInDays={rx?.reviewInDays ?? null}
+                  initialCode={rx?.code ?? null}
+                  siteOrigin={origin}
+                  patientPhone={patient.phone}
+                  patientName={patient.name}
+                  doctorName={visit.doctor.name}
+                />
+              </>
+            ) : (
+              <p className="card p-8 text-center text-muted">Call the patient in to write notes and a prescription.</p>
+            )}
+          </div>
+        )}
       </div>
     </>
   );
