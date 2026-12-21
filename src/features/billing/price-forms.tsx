@@ -54,7 +54,7 @@ export function ServiceForm({ department, item }: { department: Department; item
   );
 }
 
-type Settings = { name: string; address: string | null; phone: string | null; gstEnabled: boolean; gstin: string | null; billFooter: string | null };
+type Settings = { name: string; address: string | null; phone: string | null; email: string | null; gstEnabled: boolean; gstin: string | null; billFooter: string | null };
 
 export function SettingsForm({ settings }: { settings: Settings }) {
   const [state, action, pending] = useActionState(saveSettings, undefined);
@@ -64,6 +64,8 @@ export function SettingsForm({ settings }: { settings: Settings }) {
       <label className="label">Hospital name<input name="name" className="field" maxLength={100} defaultValue={settings.name} required /></label>
       <label className="label">Address<textarea name="address" rows={3} className="field" maxLength={300} defaultValue={settings.address ?? ""} /></label>
       <label className="label">Phone<input name="phone" className="field" maxLength={50} defaultValue={settings.phone ?? ""} /></label>
+      <label className="label">Email (optional)<input name="email" type="email" className="field" maxLength={100} defaultValue={settings.email ?? ""} placeholder="e.g. care@vigneshhospitals.com" /></label>
+      <p className="-mt-3 text-sm text-muted">The address, phone and email also appear on the public Contact and policy pages.</p>
       <fieldset className="space-y-4 rounded-md border border-line p-4">
         <legend className="px-1 font-medium">GST</legend>
         <label className="flex items-center gap-3">

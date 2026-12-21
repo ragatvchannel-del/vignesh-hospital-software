@@ -10,6 +10,7 @@ import { videoReady } from "@/features/consultation/daily";
 import { visitByJoinCode } from "@/features/consultation/queries";
 import { PatientJoinButton } from "@/features/consultation/video-button";
 import { dbToDay, formatDay } from "@/lib/dates";
+import { PublicFooter } from "@/features/legal/parts";
 
 export const metadata: Metadata = { title: "Video consultation" };
 
@@ -97,6 +98,7 @@ export default async function JoinCallPage({ params }: { params: Promise<{ code:
             Need help joining? Call <a href={`tel:${settings.phone}`} className="link">{settings.phone}</a>.
           </p>
         )}
+        <PublicFooter className="pt-2" />
       </main>
     </div>
   );

@@ -13,6 +13,7 @@ import { settleGatewayPayment } from "@/features/consultation/gateway";
 import { bookingByCode } from "@/features/consultation/queries";
 import { bookingRef, STATUS_LABELS, STATUS_STYLES, upiLink } from "@/features/consultation/rules";
 import { dbToDay, formatDay } from "@/lib/dates";
+import { PublicFooter } from "@/features/legal/parts";
 
 export const metadata: Metadata = { title: "Your online booking" };
 
@@ -148,6 +149,10 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
                 </div>
               )}
 
+              <p className="text-center text-xs text-muted">
+                Payments follow our <Link href="/refund-policy" className="link">Refund &amp; Cancellation Policy</Link>.
+              </p>
+
               {!gatewayReady() && !qrDataUrl && (
                 <p className="rounded-md bg-wait-soft px-4 py-3 text-sm text-wait">
                   Online payment is not set up yet.
@@ -169,6 +174,7 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
             Questions? Call <a href={`tel:${settings.phone}`} className="link">{settings.phone}</a> and share <strong>{ref}</strong>.
           </p>
         )}
+        <PublicFooter className="pt-2" />
       </main>
     </div>
   );

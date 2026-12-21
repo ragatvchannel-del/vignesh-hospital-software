@@ -8,6 +8,7 @@ import { PublicBookingForm } from "@/features/consultation/booking-controls";
 import { onlineDoctors } from "@/features/consultation/queries";
 import { BOOK_DAYS_AHEAD } from "@/features/consultation/rules";
 import { addDays, formatDay, isDay, today } from "@/lib/dates";
+import { PublicFooter } from "@/features/legal/parts";
 
 export const metadata: Metadata = { title: "Book online consultation" };
 
@@ -29,6 +30,7 @@ export default async function PublicBookPage({ searchParams }: Props) {
               {settings.phone && <> Please call <a href={`tel:${settings.phone}`} className="link">{settings.phone}</a> to book an appointment.</>}
             </p>
           </div>
+          <PublicFooter className="pt-2" />
         </main>
       </div>
     );
@@ -103,6 +105,7 @@ export default async function PublicBookPage({ searchParams }: Props) {
         <p className="text-center text-sm text-muted">
           Staff member? <Link href="/login" className="link">Sign in</Link>
         </p>
+        <PublicFooter className="pt-2" />
       </main>
     </div>
   );

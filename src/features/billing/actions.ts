@@ -268,6 +268,7 @@ const settingsSchema = z
     name: text(100).min(2, "Enter the hospital's name."),
     address: text(300),
     phone: text(50),
+    email: z.union([z.literal(""), z.email("Enter a valid email address, or leave it empty.").max(100)]),
     gstEnabled: z.literal("yes").optional(),
     gstin: z.string().trim().toUpperCase().regex(/^(\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z])?$/, "The GSTIN is not valid. It has 15 letters and numbers."),
     billFooter: text(200),
@@ -278,15 +279,15 @@ export async function saveSettings(_: BillingState, form: FormData): Promise<Bil
   const user = await requireModule("billing", ["ADMIN"]);
   const parsed = settingsSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const { name, address, phone, gstEnabled, gstin, billFooter } = parsed.data;
+  const { name, address, phone, email, gstEnabled, gstin, billFooter } = parsed.data;
   const data = {
-    name, address: address || null, phone: phone || null, gstEnabled: Boolean(gstEnabled),
+    name, address: address || null, phone: phone || null, email: email || null, gstEnabled: Boolean(gstEnabled),
     gstin: gstin || null, billFooter: billFooter || null,
   };
   await db.$transaction(async (tx) => {
     await tx.hospitalSettings.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data });
     await writeAudit(tx, { userId: user.id, action: "settings.update", entity: "HospitalSettings", entityId: "1", details: data });
   });
-  revalidatePath("/billing", "layout");
+  revalidatePath("/", "layout");
   return { success: "Saved. Bills already made are not changed." };
 }

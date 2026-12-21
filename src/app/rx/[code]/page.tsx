@@ -6,6 +6,7 @@ import { PrintButton } from "@/features/consultation/print-button";
 import { prescriptionByCode } from "@/features/consultation/queries";
 import { formatAge, GENDER_LABELS, patientNumber } from "@/features/patients/format";
 import { addDays, dbToDay, formatDay } from "@/lib/dates";
+import { PublicFooter } from "@/features/legal/parts";
 
 export const metadata: Metadata = { title: "Prescription" };
 
@@ -106,6 +107,7 @@ export default async function PrescriptionPage({ params }: { params: Promise<{ c
             </p>
           )}
         </article>
+        <PublicFooter className="pt-2" />
       </main>
     </div>
   );

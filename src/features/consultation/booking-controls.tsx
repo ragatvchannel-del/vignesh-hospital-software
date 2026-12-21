@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { FormMessage } from "@/components/form-message";
 import { SESSION_LABELS } from "@/features/appointments/status";
@@ -80,6 +81,11 @@ export function PublicBookingForm({ doctorId, date, sessions, feeLabel }: Bookin
       <button type="submit" className="button w-full sm:w-auto" disabled={pending || !firstFree}>
         {pending ? "Saving booking…" : `Continue (${feeLabel})`}
       </button>
+      <p className="text-xs text-muted">
+        By continuing you agree to our <Link href="/terms" className="link">Terms</Link>,{" "}
+        <Link href="/privacy" className="link">Privacy Policy</Link> and{" "}
+        <Link href="/refund-policy" className="link">Refund &amp; Cancellation Policy</Link>. Not for emergencies: call 108.
+      </p>
     </form>
   );
 }

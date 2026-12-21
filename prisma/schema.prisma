@@ -206,6 +206,8 @@ model HospitalSettings {
   name           String  @default("Vignesh Hospital")
   address        String?
   phone          String?
+  /// Shown on the public contact and policy pages.
+  email          String?
   gstEnabled     Boolean @default(false)
   gstin          String?
   billFooter     String?

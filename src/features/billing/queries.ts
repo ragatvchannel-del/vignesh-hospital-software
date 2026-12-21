@@ -14,7 +14,7 @@ export const billScope = (role: Role): Prisma.BillWhereInput => ({ department: {
 export const getSettings = async () =>
   (await db.hospitalSettings.findUnique({ where: { id: 1 } })) ??
   {
-    id: 1, name: "Vignesh Hospital", address: null, phone: null, gstEnabled: false, gstin: null, billFooter: null,
+    id: 1, name: "Vignesh Hospital", address: null, phone: null, email: null, gstEnabled: false, gstin: null, billFooter: null,
     onlineEnabled: false, onlineFeePaise: 0, upiId: null, upiName: null,
   };
 
