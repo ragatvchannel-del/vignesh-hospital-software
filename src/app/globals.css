@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #f3f6f5;
+  --color-surface: #ffffff;
+  --color-ink: #14201d;
+  --color-muted: #566560;
+  --color-line: #dbe3e0;
+  --color-control: #84938e;
+  --color-brand: #0f6653;
+  --color-brand-dark: #0a4a3c;
+  --color-brand-soft: #e0efea;
+  --color-pine: #0b352d;
+  --color-pine-light: #174c41;
+  --color-pine-text: #c5dad4;
+  --color-danger: #a82a20;
+  --color-danger-soft: #fbe9e7;
+  --color-wait: #7a4b00;
+  --color-wait-soft: #fdf0d5;
+  --color-info: #1d4f91;
+  --color-info-soft: #e4eefb;
+  --color-neutral-soft: #e9eeec;
+}
+
+@theme inline {
+  /* Nirmala UI covers Tamil and Hindi names on Windows. */
+  --font-sans: var(--font-plex), "Nirmala UI", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    /* Keeps focused fields clear of the fixed search bar. */
+    scroll-padding-top: 5rem;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-lg border border-line bg-surface;
+  }
+  .label {
+    @apply block text-sm font-medium;
+  }
+  .field {
+    @apply mt-1.5 h-10 w-full rounded-md border border-control bg-surface px-3 text-base font-normal sm:text-sm;
+  }
+  textarea.field {
+    @apply h-auto py-2;
+  }
+  .button {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-md bg-brand px-4 text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-brand-dark disabled:opacity-60;
+  }
+  .button-quiet {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 text-sm font-medium whitespace-nowrap transition-colors hover:border-control disabled:opacity-60;
+  }
+  .button-small {
+    @apply h-9 px-3;
+  }
+  .link {
+    @apply font-medium text-brand underline-offset-4 hover:underline;
+  }
+  .check {
+    @apply size-4 shrink-0 accent-brand;
+  }
+}

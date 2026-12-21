@@ -1,0 +1,45 @@
+import type { BookingPayBy, OnlineBookingStatus, Role } from "@/generated/prisma/enums";
+
+/** Who confirms UPI payments and changes online booking settings. */
+export const DESK_ROLES: Role[] = ["ADMIN", "RECEPTION"];
+export const SETTINGS_ROLES: Role[] = ["ADMIN"];
+
+/** How far ahead patients can book online. */
+export const BOOK_DAYS_AHEAD = 14;
+/** Unpaid bookings stop holding anything after this long. */
+export const UNPAID_HOURS = 24;
+/** At most this many unpaid bookings per phone number at once, to stop misuse. */
+export const MAX_UNPAID_PER_PHONE = 3;
+
+export const STATUS_LABELS: Record<OnlineBookingStatus, string> = {
+  AWAITING_PAYMENT: "Waiting for payment",
+  CHECKING_PAYMENT: "Payment to check",
+  CONFIRMED: "Confirmed",
+  CANCELLED: "Cancelled",
+};
+export const STATUS_STYLES: Record<OnlineBookingStatus, string> = {
+  AWAITING_PAYMENT: "bg-neutral-soft text-ink",
+  CHECKING_PAYMENT: "bg-wait-soft text-wait",
+  CONFIRMED: "bg-brand-soft text-brand-dark",
+  CANCELLED: "bg-danger-soft text-danger",
+};
+export const PAY_BY_LABELS: Record<BookingPayBy, string> = { GATEWAY: "Online payment", UPI: "UPI", FREE: "No fee" };
+
+/** A booking's short reference for phone calls, from its secret code. */
+export const bookingRef = (code: string) => `OB-${code.slice(0, 6).toUpperCase()}`;
+
+/** UPI transaction ids (UTR) are 12 digits. */
+export const isUtr = (value: string) => /^\d{12}$/.test(value);
+
+/** Opens any UPI app with the payee, amount and note filled in. */
+export function upiLink({ upiId, upiName, paise, note }: { upiId: string; upiName: string; paise: number; note: string }) {
+  const query = new URLSearchParams({ pa: upiId, pn: upiName, am: (paise / 100).toFixed(2), cu: "INR", tn: note });
+  return `upi://pay?${query.toString()}`;
+}
+
+/** "kumar@okaxis": a name, @, then the bank handle. */
+export const isUpiId = (value: string) => /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$/.test(value);
+
+export type RxItem = { medicine: string; dose: string; timing: string; days: string; note: string };
+export const TIMING_OPTIONS = ["After food", "Before food", "With food", "At bedtime", "Empty stomach", "When needed"];
+export const DOSE_SUGGESTIONS = ["1-0-1", "1-1-1", "1-0-0", "0-0-1", "0-1-0", "1-1-1-1", "SOS"];

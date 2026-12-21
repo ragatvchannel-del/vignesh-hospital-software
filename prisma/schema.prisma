@@ -1,0 +1,734 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  DOCTOR
+  RECEPTION
+  PHARMACY
+  ACCOUNTS
+}
+
+/// A staff member who can sign in. Staff are deactivated, never deleted.
+model User {
+  id                 String          @id @default(cuid())
+  username           String          @unique
+  name               String
+  phone              String?
+  role               Role
+  passwordHash       String
+  mustChangePassword Boolean         @default(true)
+  active             Boolean         @default(true)
+  failedLogins       Int             @default(0)
+  lockedUntil        DateTime?       @db.Timestamptz(3)
+  createdAt          DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @db.Timestamptz(3)
+  sessions           Session[]
+  auditLogs          AuditLog[]
+  /// Shown to reception for doctors, e.g. "General medicine".
+  speciality         String?
+  hours              DoctorHours[]
+  leaves             DoctorLeave[]
+  appointments       Appointment[]
+  billsMade          Bill[]          @relation("BillMadeBy")
+  billsCancelled     Bill[]          @relation("BillCancelledBy")
+  payments           Payment[]
+  purchases          Purchase[]
+  stockMoves         StockMove[]
+  /// The shift used to mark late arrivals and count working days.
+  shiftId            String?
+  shift              Shift?          @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+  attendances        Attendance[]    @relation("AttendanceOf")
+  attendanceEdits    Attendance[]    @relation("AttendanceEditedBy")
+  leaveRequests      LeaveRequest[]  @relation("LeaveOf")
+  leaveDecisions     LeaveRequest[]  @relation("LeaveDecidedBy")
+  enquiriesMade      Enquiry[]       @relation("EnquiryMadeBy")
+  enquiriesOwned     Enquiry[]       @relation("EnquiryAssignedTo")
+  enquiriesWanted    Enquiry[]       @relation("EnquiryDoctor")
+  followUpsMade      FollowUp[]      @relation("FollowUpMadeBy")
+  followUpsOwned     FollowUp[]      @relation("FollowUpAssignedTo")
+  followUpsDone      FollowUp[]      @relation("FollowUpDoneBy")
+  crmActivities      CrmActivity[]
+  /// Doctors who take online consultations booked by patients.
+  onlineConsult      Boolean         @default(false)
+  onlineBookings     OnlineBooking[] @relation("OnlineBookingDoctor")
+  bookingsConfirmed  OnlineBooking[] @relation("OnlineBookingConfirmedBy")
+  prescriptions      Prescription[]
+}
+
+model Session {
+  /// SHA-256 of the cookie value, so a database leak does not expose sessions.
+  tokenHash String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// Who changed what, and when. Rows are only ever added.
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+model Patient {
+  id             String          @id @default(cuid())
+  /// Shown as VH-000001.
+  number         Int             @unique @default(autoincrement())
+  name           String
+  gender         Gender
+  dateOfBirth    DateTime        @db.Date
+  /// True when only an age was given, so the date is approximate.
+  dobEstimated   Boolean         @default(false)
+  /// Ten digits. Families often share one, so it is not unique.
+  phone          String
+  altPhone       String?
+  address        String?
+  bloodGroup     String?
+  allergies      String?
+  notes          String?
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
+  appointments   Appointment[]
+  bills          Bill[]
+  enquiries      Enquiry[]
+  followUps      FollowUp[]
+  crmActivities  CrmActivity[]
+  onlineBookings OnlineBooking[]
+
+  @@index([phone])
+  @@index([name])
+  @@index([createdAt])
+}
+
+enum DaySession {
+  MORNING
+  EVENING
+}
+
+/// A doctor's weekly hours for one session.
+model DoctorHours {
+  doctorId    String
+  doctor      User       @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  session     DaySession
+  /// 0 = Sunday to 6 = Saturday.
+  weekdays    Int[]
+  /// Minutes after midnight.
+  startMinute Int
+  endMinute   Int
+  maxPatients Int
+
+  @@id([doctorId, session])
+}
+
+model DoctorLeave {
+  doctorId String
+  doctor   User     @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  date     DateTime @db.Date
+  reason   String?
+
+  @@id([doctorId, date])
+}
+
+enum AppointmentStatus {
+  BOOKED
+  WAITING
+  IN_CONSULTATION
+  DONE
+  NO_SHOW
+  CANCELLED
+}
+
+model Appointment {
+  id            String            @id @default(cuid())
+  patientId     String
+  patient       Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctorId      String
+  doctor        User              @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  date          DateTime          @db.Date
+  session       DaySession
+  /// Starts at 1 each day for each doctor. Never reused, even after a cancellation.
+  token         Int
+  status        AppointmentStatus @default(BOOKED)
+  reason        String?
+  cancelReason  String?
+  /// Written by the doctor and shown only to doctors.
+  diagnosis     String?
+  doctorNotes   String?
+  crmActivities CrmActivity[]
+  followUps     FollowUp[]
+  arrivedAt     DateTime?         @db.Timestamptz(3)
+  startedAt     DateTime?         @db.Timestamptz(3)
+  finishedAt    DateTime?         @db.Timestamptz(3)
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @db.Timestamptz(3)
+  bills         Bill[]
+  mode          VisitMode         @default(CLINIC)
+  /// For online visits: the secret part of the patient's join link.
+  joinCode      String?           @unique
+  /// The Daily room, made when someone first joins.
+  videoRoom     String?
+  onlineBooking OnlineBooking?
+  prescription  Prescription?
+
+  @@unique([doctorId, date, token])
+  @@index([date, status])
+  @@index([patientId, date])
+}
+
+/// The one row (id 1) of details printed on every bill.
+model HospitalSettings {
+  id             Int     @id @default(1)
+  name           String  @default("Vignesh Hospital")
+  address        String?
+  phone          String?
+  gstEnabled     Boolean @default(false)
+  gstin          String?
+  billFooter     String?
+  /// Patients can book online consultations on the public booking page.
+  onlineEnabled  Boolean @default(false)
+  onlineFeePaise Int     @default(0)
+  /// For "pay by UPI", such as vigneshhospital@okicici.
+  upiId          String?
+  upiName        String?
+}
+
+enum Department {
+  CONSULTATION
+  LAB
+  PHARMACY
+  PROCEDURE
+  OTHER
+}
+
+/// The price list. Items are switched off, never deleted.
+model Service {
+  id         String     @id @default(cuid())
+  department Department
+  name       String
+  /// Money is always whole paise. Prices include GST.
+  pricePaise Int
+  /// In hundredths of a percent: 1800 is 18%.
+  gstRateBp  Int        @default(0)
+  /// HSN or SAC code.
+  taxCode    String?
+  active     Boolean    @default(true)
+  items      BillItem[]
+  stockItem  StockItem?
+
+  @@unique([department, name])
+}
+
+/// Last bill number used in each financial year, so numbers never skip.
+model BillCounter {
+  financialYear String @id
+  last          Int
+}
+
+/// A bill is never edited or deleted. A wrong one is cancelled and made again.
+model Bill {
+  id             String        @id @default(cuid())
+  /// Such as "26-27", April to March.
+  financialYear  String
+  serial         Int
+  /// Made by the billing form, so one form can never save two bills.
+  requestKey     String        @unique
+  department     Department
+  patientId      String?
+  patient        Patient?      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  appointmentId  String?
+  appointment    Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  /// Copied at billing time, so later edits do not change an old bill.
+  customerName   String
+  customerPhone  String?
+  gstin          String?
+  taxed          Boolean
+  subtotalPaise  Int
+  discountPaise  Int           @default(0)
+  discountReason String?
+  /// Included in the total, not added to it.
+  taxPaise       Int
+  totalPaise     Int
+  /// Payments less refunds; changed only together with a Payment row.
+  paidPaise      Int           @default(0)
+  cancelledAt    DateTime?     @db.Timestamptz(3)
+  cancelReason   String?
+  cancelledById  String?
+  cancelledBy    User?         @relation("BillCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
+  madeById       String
+  madeBy         User          @relation("BillMadeBy", fields: [madeById], references: [id], onDelete: Restrict)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  items          BillItem[]
+  payments       Payment[]
+  stockMoves     StockMove[]
+  crmActivities  CrmActivity[]
+
+  @@unique([financialYear, serial])
+  @@index([createdAt])
+  @@index([patientId])
+  @@index([appointmentId])
+}
+
+model BillItem {
+  id             String   @id @default(cuid())
+  billId         String
+  bill           Bill     @relation(fields: [billId], references: [id], onDelete: Restrict)
+  position       Int
+  serviceId      String?
+  service        Service? @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  name           String
+  taxCode        String?
+  quantity       Int
+  unitPricePaise Int
+  gstRateBp      Int
+  /// This line's share of the bill's discount.
+  discountPaise  Int
+  taxPaise       Int
+  totalPaise     Int
+
+  @@unique([billId, position])
+}
+
+enum PaymentKind {
+  PAYMENT
+  REFUND
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  CARD
+  /// Through the payment gateway: UPI, card or net banking.
+  ONLINE
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  billId      String
+  bill        Bill          @relation(fields: [billId], references: [id], onDelete: Restrict)
+  kind        PaymentKind   @default(PAYMENT)
+  method      PaymentMethod
+  /// Always positive; kind says which way the money went.
+  amountPaise Int
+  reference   String?
+  takenById   String
+  takenBy     User          @relation(fields: [takenById], references: [id], onDelete: Restrict)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([billId])
+}
+
+/// A company the hospital buys medicines and supplies from. Switched off, never deleted.
+model Supplier {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  phone     String?
+  gstin     String?
+  address   String?
+  active    Boolean    @default(true)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  purchases Purchase[]
+}
+
+/// Something kept in stock, counted in one unit such as "tablet" or "bottle".
+/// When linked to a pharmacy price, billing that price takes it out of stock.
+model StockItem {
+  id           String       @id @default(cuid())
+  name         String       @unique
+  unit         String
+  /// Listed as low stock at or below this many units.
+  reorderLevel Int          @default(0)
+  serviceId    String?      @unique
+  service      Service?     @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  active       Boolean      @default(true)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  batches      StockBatch[]
+}
+
+/// A supplier's invoice. Saving it adds its batches to stock.
+model Purchase {
+  id            String       @id @default(cuid())
+  supplierId    String
+  supplier      Supplier     @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  invoiceNumber String
+  invoiceDate   DateTime     @db.Date
+  /// Sum of quantity times cost of every batch.
+  totalPaise    Int
+  notes         String?
+  madeById      String
+  madeBy        User         @relation(fields: [madeById], references: [id], onDelete: Restrict)
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  batches       StockBatch[]
+
+  @@unique([supplierId, invoiceNumber])
+  @@index([createdAt])
+}
+
+/// Units of one item from one batch. Without a purchase, it is opening stock.
+model StockBatch {
+  id          String      @id @default(cuid())
+  itemId      String
+  item        StockItem   @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  purchaseId  String?
+  purchase    Purchase?   @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  /// Order on the purchase invoice.
+  position    Int         @default(0)
+  batchNumber String
+  expiry      DateTime    @db.Date
+  receivedQty Int
+  /// Units left; changed only together with a StockMove row.
+  quantity    Int
+  /// Cost of one unit, GST included.
+  costPaise   Int
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+  moves       StockMove[]
+
+  @@index([itemId, expiry])
+  @@index([purchaseId])
+}
+
+enum StockMoveKind {
+  RECEIVED
+  SOLD
+  SALE_CANCELLED
+  ADJUSTED
+}
+
+/// Every change to a batch's quantity. Rows are only ever added.
+model StockMove {
+  id        String        @id @default(cuid())
+  batchId   String
+  batch     StockBatch    @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  kind      StockMoveKind
+  /// Positive when stock comes in, negative when it goes out.
+  quantity  Int
+  billId    String?
+  bill      Bill?         @relation(fields: [billId], references: [id], onDelete: Restrict)
+  reason    String?
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@index([batchId, createdAt])
+  @@index([billId])
+  @@index([createdAt])
+}
+
+/// Working hours shared by a group of staff. Switched off, never deleted.
+model Shift {
+  id           String  @id @default(cuid())
+  name         String  @unique
+  /// Minutes after midnight, hospital time.
+  startMinute  Int
+  endMinute    Int
+  /// 0 = Sunday to 6 = Saturday.
+  weekdays     Int[]
+  /// Checking in later than this many minutes after the start counts as late.
+  graceMinutes Int     @default(10)
+  active       Boolean @default(true)
+  users        User[]
+}
+
+/// One working day of one staff member. Times come from the server clock.
+model Attendance {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation("AttendanceOf", fields: [userId], references: [id], onDelete: Restrict)
+  date        DateTime  @db.Date
+  checkInAt   DateTime  @db.Timestamptz(3)
+  checkOutAt  DateTime? @db.Timestamptz(3)
+  /// Minutes after the shift start, worked out when checking in.
+  lateMinutes Int       @default(0)
+  /// Set when an admin corrected the day; the note says why.
+  editedById  String?
+  editedBy    User?     @relation("AttendanceEditedBy", fields: [editedById], references: [id], onDelete: Restrict)
+  note        String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, date])
+  @@index([date])
+}
+
+enum LeaveType {
+  CASUAL
+  SICK
+  EARNED
+  UNPAID
+  OTHER
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model LeaveRequest {
+  id           String      @id @default(cuid())
+  userId       String
+  user         User        @relation("LeaveOf", fields: [userId], references: [id], onDelete: Restrict)
+  type         LeaveType
+  fromDate     DateTime    @db.Date
+  toDate       DateTime    @db.Date
+  reason       String
+  status       LeaveStatus @default(PENDING)
+  decidedById  String?
+  decidedBy    User?       @relation("LeaveDecidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
+  decidedAt    DateTime?   @db.Timestamptz(3)
+  decisionNote String?
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, fromDate])
+  @@index([status, fromDate])
+}
+
+/// Days the hospital is closed for staff on a shift.
+model Holiday {
+  date DateTime @id @db.Date
+  name String
+}
+
+enum EnquirySource {
+  WALK_IN
+  PHONE
+  WHATSAPP
+  WEBSITE
+  REFERRAL
+  CAMP
+  SOCIAL
+  OTHER
+}
+
+enum EnquiryInterest {
+  CONSULTATION
+  HEALTH_CHECKUP
+  LAB
+  PROCEDURE
+  ADMISSION
+  PHARMACY
+  OTHER
+}
+
+enum EnquiryStatus {
+  NEW
+  CONTACTED
+  INTERESTED
+  CONVERTED
+  LOST
+}
+
+/// Someone who asked about the hospital but may not be a patient yet.
+model Enquiry {
+  id           String          @id @default(cuid())
+  /// Shown as EQ-0001.
+  number       Int             @unique @default(autoincrement())
+  name         String
+  /// Ten digits.
+  phone        String
+  source       EnquirySource
+  interest     EnquiryInterest
+  /// What they asked about, in their words.
+  details      String?
+  doctorId     String?
+  doctor       User?           @relation("EnquiryDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
+  status       EnquiryStatus   @default(NEW)
+  lostReason   String?
+  /// Set when the enquiry became, or already was, a registered patient.
+  patientId    String?
+  patient      Patient?        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  assignedToId String?
+  assignedTo   User?           @relation("EnquiryAssignedTo", fields: [assignedToId], references: [id], onDelete: Restrict)
+  madeById     String
+  madeBy       User            @relation("EnquiryMadeBy", fields: [madeById], references: [id], onDelete: Restrict)
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @db.Timestamptz(3)
+  followUps    FollowUp[]
+  activities   CrmActivity[]
+
+  @@index([status, createdAt])
+  @@index([phone])
+  @@index([createdAt])
+}
+
+enum FollowUpPurpose {
+  ENQUIRY
+  REVIEW_VISIT
+  LAB_REPORT
+  BILL_DUE
+  GENERAL
+}
+
+enum FollowUpStatus {
+  OPEN
+  DONE
+  CANCELLED
+}
+
+/// Someone to contact on a day, about an enquiry or a patient.
+model FollowUp {
+  id            String          @id @default(cuid())
+  enquiryId     String?
+  enquiry       Enquiry?        @relation(fields: [enquiryId], references: [id], onDelete: Restrict)
+  patientId     String?
+  patient       Patient?        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  /// The visit it came from, such as a review after a consultation.
+  appointmentId String?
+  appointment   Appointment?    @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  dueDate       DateTime        @db.Date
+  purpose       FollowUpPurpose
+  note          String?
+  status        FollowUpStatus  @default(OPEN)
+  outcome       String?
+  assignedToId  String?
+  assignedTo    User?           @relation("FollowUpAssignedTo", fields: [assignedToId], references: [id], onDelete: Restrict)
+  doneAt        DateTime?       @db.Timestamptz(3)
+  doneById      String?
+  doneBy        User?           @relation("FollowUpDoneBy", fields: [doneById], references: [id], onDelete: Restrict)
+  madeById      String
+  madeBy        User            @relation("FollowUpMadeBy", fields: [madeById], references: [id], onDelete: Restrict)
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@index([status, dueDate])
+  @@index([enquiryId])
+  @@index([patientId])
+}
+
+enum CrmActivityKind {
+  NOTE
+  CALL
+  WHATSAPP
+  SMS
+  STATUS
+}
+
+/// The contact history: notes, calls and messages. Rows are only ever added.
+model CrmActivity {
+  id            String          @id @default(cuid())
+  kind          CrmActivityKind
+  text          String
+  enquiryId     String?
+  enquiry       Enquiry?        @relation(fields: [enquiryId], references: [id], onDelete: Restrict)
+  patientId     String?
+  patient       Patient?        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  /// Set for appointment reminders, so each shows when it was sent.
+  appointmentId String?
+  appointment   Appointment?    @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  /// Set for bill reminders.
+  billId        String?
+  bill          Bill?           @relation(fields: [billId], references: [id], onDelete: Restrict)
+  userId        String
+  user          User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@index([enquiryId, createdAt])
+  @@index([patientId, createdAt])
+  @@index([appointmentId])
+  @@index([billId])
+}
+
+/// A message the hospital sends often. Missing rows use the built-in wording.
+model MessageTemplate {
+  key       String   @id
+  body      String
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+enum VisitMode {
+  CLINIC
+  ONLINE
+}
+
+enum OnlineBookingStatus {
+  /// Waiting for the patient to pay.
+  AWAITING_PAYMENT
+  /// The patient says they paid by UPI; staff check the bank and confirm.
+  CHECKING_PAYMENT
+  CONFIRMED
+  CANCELLED
+}
+
+enum BookingPayBy {
+  GATEWAY
+  UPI
+  FREE
+}
+
+/// A consultation booked by a patient on the public booking page. It becomes
+/// an appointment, a bill and, if new, a patient record only once paid.
+model OnlineBooking {
+  id             String              @id @default(cuid())
+  /// The secret part of the booking's web address.
+  code           String              @unique
+  name           String
+  phone          String
+  gender         Gender
+  age            Int
+  reason         String?
+  doctorId       String
+  doctor         User                @relation("OnlineBookingDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
+  date           DateTime            @db.Date
+  session        DaySession
+  feePaise       Int
+  status         OnlineBookingStatus @default(AWAITING_PAYMENT)
+  payBy          BookingPayBy?
+  upiReference   String?
+  /// Our order id at the payment gateway.
+  gatewayOrderId String?             @unique
+  /// Why staff could not confirm it, shown to the patient.
+  problem        String?
+  patientId      String?
+  patient        Patient?            @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  appointmentId  String?             @unique
+  appointment    Appointment?        @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  billId         String?             @unique
+  confirmedAt    DateTime?           @db.Timestamptz(3)
+  confirmedById  String?
+  confirmedBy    User?               @relation("OnlineBookingConfirmedBy", fields: [confirmedById], references: [id], onDelete: Restrict)
+  createdAt      DateTime            @default(now()) @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([phone, createdAt])
+}
+
+/// What the doctor prescribed at one visit.
+model Prescription {
+  appointmentId String      @id
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  /// The secret part of the link sent to the patient.
+  code          String      @unique
+  /// [{ medicine, dose, timing, days, note }]
+  items         Json
+  advice        String?
+  /// Come back after this many days.
+  reviewInDays  Int?
+  writtenById   String
+  writtenBy     User        @relation(fields: [writtenById], references: [id], onDelete: Restrict)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+}

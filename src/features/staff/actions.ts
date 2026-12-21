@@ -1,0 +1,102 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { ROLES } from "@/config/roles";
+import { Prisma } from "@/generated/prisma/client";
+import { writeAudit } from "@/lib/audit";
+import { db } from "@/lib/db";
+import { hashPassword } from "@/lib/password";
+import { requireModule } from "@/lib/session";
+
+export type StaffFormState =
+  | { error?: string; success?: string; values?: Record<string, string> }
+  | undefined;
+
+const password = z.string().min(8, "Use at least 8 characters for the temporary password.").max(200);
+const role = z.enum(ROLES, "Choose a role.");
+
+const addSchema = z.object({
+  name: z.string().trim().min(2, "Enter the full name.").max(100),
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9._-]{3,30}$/, "Username: 3 to 30 letters, numbers, dots, dashes or underscores."),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^(\+?[0-9 ]{10,15})?$/, "Enter a valid phone number, or leave it empty."),
+  role,
+  password,
+});
+
+export async function addStaff(_: StaffFormState, form: FormData): Promise<StaffFormState> {
+  const admin = await requireModule("staff");
+  const text = (key: string) => String(form.get(key) ?? "");
+  const values = { name: text("name"), username: text("username"), phone: text("phone"), role: text("role") };
+  const parsed = addSchema.safeParse({ ...values, password: text("password") });
+  if (!parsed.success) return { error: parsed.error.issues[0].message, values };
+
+  const { password: plain, phone, ...data } = parsed.data;
+  const passwordHash = await hashPassword(plain);
+  try {
+    await db.$transaction(async (tx) => {
+      const user = await tx.user.create({ data: { ...data, phone: phone || null, passwordHash } });
+      await writeAudit(tx, {
+        userId: admin.id, action: "staff.add", entity: "User", entityId: user.id, details: data,
+      });
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return { error: `The username "${data.username}" is already taken.`, values };
+    }
+    throw error;
+  }
+  revalidatePath("/staff");
+  return { success: `${data.name} can now sign in as "${data.username}".` };
+}
+
+const updateSchema = z.object({ id: z.string().min(1), role, active: z.enum(["true", "false"]) });
+
+export async function updateStaff(_: StaffFormState, form: FormData): Promise<StaffFormState> {
+  const admin = await requireModule("staff");
+  const parsed = updateSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { id } = parsed.data;
+  // This also guarantees at least one working admin always remains.
+  if (id === admin.id) return { error: "You cannot change your own role or status." };
+
+  const next = { role: parsed.data.role, active: parsed.data.active === "true" };
+  await db.$transaction(async (tx) => {
+    const before = await tx.user.findUniqueOrThrow({ where: { id }, select: { role: true, active: true } });
+    await tx.user.update({ where: { id }, data: next });
+    if (!next.active) await tx.session.deleteMany({ where: { userId: id } });
+    await writeAudit(tx, {
+      userId: admin.id, action: "staff.update", entity: "User", entityId: id, details: { before, after: next },
+    });
+  });
+  revalidatePath("/staff");
+  return { success: "Saved." };
+}
+
+const resetSchema = z.object({ id: z.string().min(1), password });
+
+export async function resetPassword(_: StaffFormState, form: FormData): Promise<StaffFormState> {
+  const admin = await requireModule("staff");
+  const parsed = resetSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { id } = parsed.data;
+  if (id === admin.id) return { error: "Change your own password from My account." };
+
+  const passwordHash = await hashPassword(parsed.data.password);
+  await db.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id },
+      data: { passwordHash, mustChangePassword: true, failedLogins: 0, lockedUntil: null },
+    });
+    await tx.session.deleteMany({ where: { userId: id } });
+    await writeAudit(tx, { userId: admin.id, action: "staff.password-reset", entity: "User", entityId: id });
+  });
+  return { success: "Password reset. They must change it at next sign-in." };
+}
