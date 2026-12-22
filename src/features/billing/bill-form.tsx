@@ -25,15 +25,18 @@ type Props = {
   services: ServiceOption[];
   gstEnabled: boolean;
   canManage: boolean;
+  /** A lab order being billed: its tests start on the bill. */
+  labOrderId?: string | null;
+  initialLines?: { serviceId: string; name: string; unitPricePaise: number; gstRateBp: number }[];
 };
 
 const MATCHES_SHOWN = 8;
 
-export function BillForm({ requestKey, patientId, appointmentId, departments, services, gstEnabled, canManage }: Props) {
+export function BillForm({ requestKey, patientId, appointmentId, departments, services, gstEnabled, canManage, labOrderId = null, initialLines = [] }: Props) {
   const [state, action, pending] = useActionState(createBill, undefined);
   const [department, setDepartment] = useState(departments[0]);
   const [customer, setCustomer] = useState({ name: "", phone: "" });
-  const [lines, setLines] = useState<Line[]>([]);
+  const [lines, setLines] = useState<Line[]>(() => initialLines.map((line, index) => ({ ...line, quantity: "1", key: index + 1 })));
   const [search, setSearch] = useState("");
   const [custom, setCustom] = useState({ name: "", price: "" });
   const [discount, setDiscount] = useState({ amount: "", reason: "" });
@@ -90,7 +93,7 @@ export function BillForm({ requestKey, patientId, appointmentId, departments, se
     if (counted.some((line) => line.quantity < 1)) return setProblem("Enter a quantity of at least 1 for every item.");
     setProblem(undefined);
     const draft: BillDraft = {
-      requestKey, department, patientId, appointmentId,
+      requestKey, department, patientId, appointmentId, labOrderId,
       customerName: customer.name, customerPhone: customer.phone,
       lines: counted.map(({ serviceId, name, unitPricePaise, quantity }) => ({ serviceId, name, unitPricePaise, quantity })),
       discountPaise, discountReason: discount.reason, expectedTotalPaise: bill.totalPaise,

@@ -17,6 +17,7 @@ export type BillingState = { error?: string; success?: string; savedBillId?: str
 
 const id = z.string().min(1).max(50);
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`);
+class LabOrderBilled extends Error {}
 const isDuplicate = (error: unknown) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 
 const billSchema = z.object({
@@ -24,6 +25,7 @@ const billSchema = z.object({
   department: z.enum(DEPARTMENTS),
   patientId: id.nullable(),
   appointmentId: id.nullable(),
+  labOrderId: id.nullable().optional(),
   customerName: text(100),
   customerPhone: z.string().transform((v) => v.replace(/\D/g, "").slice(-10)).refine((v) => v === "" || v.length === 10, "Enter a 10-digit phone number, or leave it empty."),
   lines: z
@@ -73,6 +75,15 @@ export async function createBill(_: BillingState, form: FormData): Promise<Billi
   if (input.appointmentId) {
     const visit = await db.appointment.findFirst({ where: { id: input.appointmentId, patientId: patient?.id ?? "" }, select: { id: true } });
     if (!visit) return { error: "The appointment does not belong to this patient." };
+  }
+  if (input.labOrderId) {
+    if (input.department !== "LAB") return { error: "A lab order is billed as a Lab bill." };
+    const labOrder = await db.labOrder.findFirst({
+      where: { id: input.labOrderId, patientId: patient?.id ?? "", status: { not: "CANCELLED" } },
+      select: { bill: { select: { cancelledAt: true } } },
+    });
+    if (!labOrder) return { error: "The lab order could not be found, or it is cancelled." };
+    if (labOrder.bill && !labOrder.bill.cancelledAt) return { error: "This lab order already has a bill." };
   }
 
   // Names, prices and tax always come from the price list, never from the browser.
@@ -128,6 +139,14 @@ export async function createBill(_: BillingState, form: FormData): Promise<Billi
         },
       });
       await takeFromStock(tx, { billId: saved.id, userId: user.id, lines });
+      if (input.labOrderId) {
+        // Only an order with no live bill can take this one.
+        const { count } = await tx.labOrder.updateMany({
+          where: { id: input.labOrderId, status: { not: "CANCELLED" }, OR: [{ billId: null }, { bill: { cancelledAt: { not: null } } }] },
+          data: { billId: saved.id },
+        });
+        if (count === 0) throw new LabOrderBilled();
+      }
       await writeAudit(tx, {
         userId: user.id, action: "bill.create", entity: "Bill", entityId: saved.id,
         details: {
@@ -138,12 +157,14 @@ export async function createBill(_: BillingState, form: FormData): Promise<Billi
       return saved.id;
     });
   } catch (error) {
+    if (error instanceof LabOrderBilled) return { error: "This lab order was billed by someone else just now. Check the lab order." };
     if (error instanceof StockShortage) return { error: `${error.message} Change the quantity or check the stock page.` };
     if (isDuplicate(error)) return { error: "This bill was just saved or another bill was saved at the same moment. Check the bill list before trying again." };
     throw error;
   }
   revalidatePath("/billing");
   revalidatePath("/stock", "layout");
+  if (input.labOrderId) revalidatePath("/lab", "layout");
   redirect(`/billing/${billId}`);
 }
 
@@ -223,6 +244,7 @@ export async function cancelBill(_: BillingState, form: FormData): Promise<Billi
   });
   revalidatePath("/billing", "layout");
   revalidatePath("/stock", "layout");
+  revalidatePath("/lab", "layout");
   return error ? { error } : undefined;
 }
 

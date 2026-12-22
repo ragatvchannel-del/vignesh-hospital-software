@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  CalendarDays, Clock, LayoutDashboard, Menu, MessagesSquare, Package, Receipt, UserCog, Users, Video, X,
+  CalendarDays, Clock, FlaskConical, LayoutDashboard, Menu, MessagesSquare, Package, Receipt, UserCog, Users, Video, X,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -17,6 +17,7 @@ const ICONS: Record<ModuleKey, LucideIcon> = {
   billing: Receipt,
   stock: Package,
   attendance: Clock,
+  lab: FlaskConical,
   crm: MessagesSquare,
   consultation: Video,
   staff: UserCog,

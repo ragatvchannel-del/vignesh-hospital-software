@@ -13,7 +13,7 @@ export type Module = {
   planned?: { step: number; features: string[] };
 };
 
-const EVERYONE: Role[] = ["ADMIN", "DOCTOR", "RECEPTION", "PHARMACY", "ACCOUNTS"];
+const EVERYONE: Role[] = ["ADMIN", "DOCTOR", "RECEPTION", "PHARMACY", "ACCOUNTS", "LAB"];
 
 export const MODULES = {
   dashboard: {
@@ -38,7 +38,7 @@ export const MODULES = {
     href: "/billing",
     label: "Billing",
     summary: "Department bills and payments",
-    roles: ["ADMIN", "RECEPTION", "PHARMACY", "ACCOUNTS"],
+    roles: ["ADMIN", "RECEPTION", "PHARMACY", "ACCOUNTS", "LAB"],
   },
   stock: {
     href: "/stock",
@@ -51,6 +51,12 @@ export const MODULES = {
     label: "Attendance",
     summary: "Check-in, shifts and leave",
     roles: EVERYONE,
+  },
+  lab: {
+    href: "/lab",
+    label: "Lab",
+    summary: "Test orders, results and reports",
+    roles: ["ADMIN", "DOCTOR", "RECEPTION", "LAB"],
   },
   crm: {
     href: "/crm",

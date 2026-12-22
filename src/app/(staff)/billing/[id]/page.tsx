@@ -3,12 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
+import { canOpen } from "@/config/modules";
 import { CancelBillForm, PaymentForm, PrintButton } from "@/features/billing/bill-actions";
 import { BillStatus } from "@/features/billing/bill-list";
 import { dbDayLabel } from "@/features/billing/labels";
 import { formatMoney, formatRate } from "@/features/billing/money";
 import { billScope, getSettings } from "@/features/billing/queries";
 import { billNumber, DEPARTMENT_LABELS, isManager, METHOD_LABELS } from "@/features/billing/rules";
+import { labNumber } from "@/features/lab/rules";
 import { patientNumber } from "@/features/patients/format";
 import { formatExpiry } from "@/features/stock/rules";
 import { dbToDay } from "@/lib/dates";
@@ -27,6 +29,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         payments: { orderBy: { createdAt: "asc" }, include: { takenBy: { select: { name: true } } } },
         patient: { select: { number: true } },
         appointment: { select: { doctor: { select: { name: true } } } },
+        labOrder: { select: { id: true, number: true } },
         madeBy: { select: { name: true } },
         cancelledBy: { select: { name: true } },
         stockMoves: {
@@ -91,6 +94,14 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
             <div className="sm:text-right">
               <p>{DEPARTMENT_LABELS[bill.department]}</p>
               {bill.appointment && <p>Consulting: {bill.appointment.doctor.name}</p>}
+              {bill.labOrder && (
+                <p>
+                  Lab order{" "}
+                  {canOpen(user.role, "lab")
+                    ? <Link href={`/lab/${bill.labOrder.id}`} className="link print:no-underline">{labNumber(bill.labOrder.number)}</Link>
+                    : labNumber(bill.labOrder.number)}
+                </p>
+              )}
             </div>
           </div>
 

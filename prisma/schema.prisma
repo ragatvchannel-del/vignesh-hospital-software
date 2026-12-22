@@ -13,6 +13,7 @@ enum Role {
   RECEPTION
   PHARMACY
   ACCOUNTS
+  LAB
 }
 
 /// A staff member who can sign in. Staff are deactivated, never deleted.
@@ -60,6 +61,10 @@ model User {
   onlineBookings     OnlineBooking[] @relation("OnlineBookingDoctor")
   bookingsConfirmed  OnlineBooking[] @relation("OnlineBookingConfirmedBy")
   prescriptions      Prescription[]
+  labOrdersAsked     LabOrder[]      @relation("LabOrderDoctor")
+  labOrdersMade      LabOrder[]      @relation("LabOrderMadeBy")
+  labSamples         LabOrder[]      @relation("LabSampleBy")
+  labReports         LabOrder[]      @relation("LabReportedBy")
 }
 
 model Session {
@@ -119,6 +124,7 @@ model Patient {
   followUps      FollowUp[]
   crmActivities  CrmActivity[]
   onlineBookings OnlineBooking[]
+  labOrders      LabOrder[]
 
   @@index([phone])
   @@index([name])
@@ -194,6 +200,7 @@ model Appointment {
   videoRoom     String?
   onlineBooking OnlineBooking?
   prescription  Prescription?
+  labOrders     LabOrder[]
 
   @@unique([doctorId, date, token])
   @@index([date, status])
@@ -241,6 +248,7 @@ model Service {
   active     Boolean    @default(true)
   items      BillItem[]
   stockItem  StockItem?
+  labTest    LabTest?
 
   @@unique([department, name])
 }
@@ -288,6 +296,7 @@ model Bill {
   payments       Payment[]
   stockMoves     StockMove[]
   crmActivities  CrmActivity[]
+  labOrder       LabOrder?
 
   @@unique([financialYear, serial])
   @@index([createdAt])
@@ -733,4 +742,134 @@ model Prescription {
   writtenById   String
   writtenBy     User        @relation(fields: [writtenById], references: [id], onDelete: Restrict)
   updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+}
+
+/**
+ * ───────────────────────────── Lab ─────────────────────────────
+ */
+
+enum SampleType {
+  BLOOD
+  URINE
+  STOOL
+  SWAB
+  SPUTUM
+  OTHER
+}
+
+enum LabOrderStatus {
+  ORDERED
+  COLLECTED
+  REPORTED
+  CANCELLED
+}
+
+enum LabFlag {
+  LOW
+  HIGH
+  ABNORMAL
+}
+
+/// A test on the lab menu. Its name, price and in-use flag are its LAB price-list item.
+model LabTest {
+  id         String         @id @default(cuid())
+  serviceId  String         @unique
+  service    Service        @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  sample     SampleType
+  /// Printed under the test name, such as the method.
+  method     String?
+  parameters LabParameter[]
+  orderItems LabOrderItem[]
+}
+
+/// One line of a test's result, such as Haemoglobin in a blood count.
+model LabParameter {
+  id         String  @id @default(cuid())
+  testId     String
+  test       LabTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+  position   Int
+  name       String
+  unit       String?
+  /// Numbers as typed, such as "13.5". A result outside them is flagged.
+  low        String?
+  high       String?
+  /// Used for women when given.
+  femaleLow  String?
+  femaleHigh String?
+  /// Printed as the normal value, such as "Negative" or "Below 200".
+  normalText String?
+
+  @@unique([testId, position])
+}
+
+model LabOrder {
+  id            String         @id @default(cuid())
+  /// Shown as LAB-000001.
+  number        Int            @unique @default(autoincrement())
+  patientId     String
+  patient       Patient        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  appointmentId String?
+  appointment   Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  /// The doctor who asked for the tests.
+  doctorId      String?
+  doctor        User?          @relation("LabOrderDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
+  orderedById   String
+  orderedBy     User           @relation("LabOrderMadeBy", fields: [orderedById], references: [id], onDelete: Restrict)
+  /// For the lab, such as "Fasting since 10 pm".
+  note          String?
+  status        LabOrderStatus @default(ORDERED)
+  /// The secret part of the report link sent to the patient.
+  code          String         @unique
+  billId        String?        @unique
+  bill          Bill?          @relation(fields: [billId], references: [id], onDelete: Restrict)
+  collectedAt   DateTime?      @db.Timestamptz(3)
+  collectedById String?
+  collectedBy   User?          @relation("LabSampleBy", fields: [collectedById], references: [id], onDelete: Restrict)
+  reportedAt    DateTime?      @db.Timestamptz(3)
+  reportedById  String?
+  reportedBy    User?          @relation("LabReportedBy", fields: [reportedById], references: [id], onDelete: Restrict)
+  /// Printed at the end of the report.
+  remarks       String?
+  cancelledAt   DateTime?      @db.Timestamptz(3)
+  cancelReason  String?
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+  items         LabOrderItem[]
+
+  @@index([status, createdAt])
+  @@index([patientId])
+  @@index([appointmentId])
+}
+
+/// A test in an order. Name and ranges are copied, so later edits do not change old reports.
+model LabOrderItem {
+  id       String      @id @default(cuid())
+  orderId  String
+  order    LabOrder    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  testId   String
+  test     LabTest     @relation(fields: [testId], references: [id], onDelete: Restrict)
+  position Int
+  name     String
+  sample   SampleType
+  method   String?
+  results  LabResult[]
+
+  @@unique([orderId, testId])
+  @@unique([orderId, position])
+}
+
+model LabResult {
+  id         String       @id @default(cuid())
+  itemId     String
+  item       LabOrderItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  position   Int
+  name       String
+  unit       String?
+  low        String?
+  high       String?
+  normalText String?
+  value      String?
+  flag       LabFlag?
+
+  @@unique([itemId, position])
 }

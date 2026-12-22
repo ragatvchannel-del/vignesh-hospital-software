@@ -8,6 +8,9 @@ import { canOpen } from "@/config/modules";
 import { PatientBills } from "@/features/billing/patient-bills";
 import { PatientFollowUps } from "@/features/crm/patient-follow-ups";
 import { billsFor } from "@/features/billing/queries";
+import { LabOrdersCard } from "@/features/lab/parts";
+import { ordersFor } from "@/features/lab/queries";
+import { ORDER_ROLES } from "@/features/lab/rules";
 import { SESSION_LABELS } from "@/features/appointments/status";
 import { formatAge, formatPhone, GENDER_LABELS, patientNumber } from "@/features/patients/format";
 import { dbToDay, formatDay } from "@/lib/dates";
@@ -34,6 +37,8 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
   });
 
   const bills = isDoctor ? [] : await billsFor(user, { patientId: patient.id });
+  const showLab = canOpen(user.role, "lab");
+  const labOrders = showLab ? await ordersFor({ patientId: patient.id }) : [];
 
   const details = [
     ["Phone", formatPhone(patient.phone)],
@@ -76,6 +81,9 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         </div>
         <div className="min-w-0 space-y-6">
         {canOpen(user.role, "crm") && <PatientFollowUps patientId={patient.id} userId={user.id} />}
+        {showLab && (
+          <LabOrdersCard rows={labOrders} newHref={ORDER_ROLES.includes(user.role) ? `/lab/new?patient=${patient.id}` : undefined} />
+        )}
         <section>
           <h2 className="mb-3 text-lg font-medium">Visits ({visits.length})</h2>
           {visits.length === 0 ? (

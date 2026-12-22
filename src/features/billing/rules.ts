@@ -14,14 +14,15 @@ export const METHOD_LABELS: Record<PaymentMethod, string> = { CASH: "Cash", UPI:
 export const METHODS: PaymentMethod[] = ["CASH", "UPI", "CARD"];
 export const ALL_METHODS = Object.keys(METHOD_LABELS) as PaymentMethod[];
 
-/** Pharmacy staff work only with pharmacy bills and prices. */
-export const departmentsFor = (role: Role): Department[] => (role === "PHARMACY" ? ["PHARMACY"] : DEPARTMENTS);
+/** Pharmacy and lab staff work only with their own bills and prices. */
+export const departmentsFor = (role: Role): Department[] =>
+  role === "PHARMACY" ? ["PHARMACY"] : role === "LAB" ? ["LAB"] : DEPARTMENTS;
 
 /** Discounts, cancelling, and lines that are not on the price list. */
 export const MANAGER_ROLES: Role[] = ["ADMIN", "ACCOUNTS"];
 export const isManager = (role: Role) => MANAGER_ROLES.includes(role);
 
-export const PRICE_ROLES: Role[] = ["ADMIN", "ACCOUNTS", "PHARMACY"];
+export const PRICE_ROLES: Role[] = ["ADMIN", "ACCOUNTS", "PHARMACY", "LAB"];
 
 export const billNumber = (bill: { financialYear: string; serial: number }) =>
   `${bill.financialYear}/${String(bill.serial).padStart(6, "0")}`;

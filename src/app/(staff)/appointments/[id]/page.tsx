@@ -16,6 +16,9 @@ import { prescriptionFor } from "@/features/consultation/queries";
 import { DoctorJoinButton } from "@/features/consultation/video-button";
 import { MessageButtons } from "@/features/crm/message-buttons";
 import { PatientFollowUps } from "@/features/crm/patient-follow-ups";
+import { LabOrdersCard } from "@/features/lab/parts";
+import { ordersFor } from "@/features/lab/queries";
+import { ORDER_ROLES } from "@/features/lab/rules";
 import { formatAge, formatPhone, GENDER_LABELS, patientNumber } from "@/features/patients/format";
 import { dbToDay, formatClock, formatDay, today } from "@/lib/dates";
 import { db } from "@/lib/db";
@@ -47,10 +50,12 @@ export default async function AppointmentPage({ params, searchParams }: Props) {
   });
   if (!visit) notFound();
 
-  const [bills, rx, origin] = await Promise.all([
+  const showLab = canOpen(user.role, "lab");
+  const [bills, rx, origin, labOrders] = await Promise.all([
     isDoctor ? Promise.resolve([]) : billsFor(user, { appointmentId: visit.id }),
     isDoctor ? prescriptionFor(visit.id) : Promise.resolve(null),
     siteUrl(),
+    showLab ? ordersFor({ appointmentId: visit.id }) : Promise.resolve([]),
   ]);
 
   const day = dbToDay(visit.date);
@@ -75,6 +80,13 @@ export default async function AppointmentPage({ params, searchParams }: Props) {
   const joinMessage = joinUrl
     ? `Dear ${patient.name}, your online consultation with ${visit.doctor.name} is on ${formatDay(day)} (${SESSION_LABELS[visit.session].toLowerCase()}), token ${visit.token}. Join the video call here: ${joinUrl}`
     : "";
+
+  const labCard = showLab && (
+    <LabOrdersCard
+      rows={labOrders}
+      newHref={ORDER_ROLES.includes(user.role) && visit.status !== "CANCELLED" ? `/lab/new?appointment=${visit.id}` : undefined}
+    />
+  );
 
   const onlineCard = visit.mode === "ONLINE" && (
     <section className="card space-y-4 p-5">
@@ -146,6 +158,7 @@ export default async function AppointmentPage({ params, searchParams }: Props) {
           <div className="space-y-6">
             {onlineCard}
             <PatientBills bills={bills} newHref={visit.status === "CANCELLED" ? undefined : `/billing/new?appointment=${visit.id}`} />
+            {labCard}
             {canOpen(user.role, "crm") && (
               <PatientFollowUps patientId={patient.id} userId={user.id} appointmentId={visit.id} defaultPurpose="REVIEW_VISIT" withHistory={false} />
             )}
@@ -172,6 +185,7 @@ export default async function AppointmentPage({ params, searchParams }: Props) {
             ) : (
               <p className="card p-8 text-center text-muted">Call the patient in to write notes and a prescription.</p>
             )}
+            {labCard}
           </div>
         )}
       </div>

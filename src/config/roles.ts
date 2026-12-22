@@ -6,6 +6,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   RECEPTION: "Reception",
   PHARMACY: "Pharmacy",
   ACCOUNTS: "Accounts",
+  LAB: "Lab",
 };
 
 export const ROLES = Object.keys(ROLE_LABELS) as Role[];

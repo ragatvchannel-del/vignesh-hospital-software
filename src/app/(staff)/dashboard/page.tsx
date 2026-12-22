@@ -9,6 +9,7 @@ import { TodayCard } from "@/features/attendance/parts";
 import { CollectionPanel } from "@/features/dashboard/collection-panel";
 import { bookingsByDay, setupSteps } from "@/features/dashboard/queries";
 import { CrmPanel } from "@/features/dashboard/crm-panel";
+import { LabPanel } from "@/features/dashboard/lab-panel";
 import { StockPanel } from "@/features/dashboard/stock-panel";
 import { TodayPanel } from "@/features/dashboard/today-panel";
 import type { Role } from "@/generated/prisma/enums";
@@ -29,6 +30,7 @@ export default async function DashboardPage() {
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <CollectionPanel viewer={user} />
           {canOpen(user.role, "stock") && <StockPanel />}
+          {canOpen(user.role, "lab") && <LabPanel />}
           <Shortcuts role={user.role} />
         </div>
       </>
@@ -74,6 +76,7 @@ export default async function DashboardPage() {
           <PastDays days={past} />
           {canOpen(user.role, "crm") && <CrmPanel />}
           {canOpen(user.role, "stock") && <StockPanel />}
+          {canOpen(user.role, "lab") && <LabPanel />}
         </div>
       )}
     </>
