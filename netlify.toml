@@ -8,3 +8,6 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # DAILY_DOMAIN is a public name (it is in every video link), and words such as
+  # "vigneshhospital" appear in the code, so the secrets scan should skip it.
+  SECRETS_SCAN_OMIT_KEYS = "DAILY_DOMAIN"
