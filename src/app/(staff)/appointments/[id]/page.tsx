@@ -126,7 +126,7 @@ export default async function AppointmentPage({ params, searchParams }: Props) {
         </p>
       )}
       {patient.allergies && (
-        <p className="mb-5 rounded-md bg-danger-soft px-4 py-3 text-danger"><strong>Allergies:</strong> {patient.allergies}</p>
+        <p className="mb-5 rounded-md bg-danger-soft px-4 py-3 text-danger"><strong>Disease:</strong> {patient.allergies}</p>
       )}
       <div className="grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="card space-y-5 p-5">

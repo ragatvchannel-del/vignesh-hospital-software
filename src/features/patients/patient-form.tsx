@@ -83,7 +83,7 @@ export function PatientForm({ id, initial, maxDate, enquiryId }: Props) {
           </select>
         </label>
         <label className="label">
-          Allergies
+          Disease
           <input name="allergies" className="field" autoComplete="off" defaultValue={values.allergies} />
         </label>
         <label className="label sm:col-span-2">
