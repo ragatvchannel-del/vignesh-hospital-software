@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Mark } from "@/components/mark";
 import { LoginForm } from "@/features/auth/login-form";
@@ -11,10 +12,11 @@ export default async function LoginPage() {
   return (
     <main className="grid min-h-dvh grid-rows-[auto_1fr] bg-surface lg:grid-cols-[5fr_6fr] lg:grid-rows-1">
       <div className="relative overflow-hidden bg-pine px-6 py-8 text-white lg:flex lg:flex-col lg:justify-end lg:p-14">
-        {/* The cross from the logo, cropped large. */}
-        <svg viewBox="0 0 100 100" aria-hidden className="absolute -top-16 -right-16 hidden w-[34rem] text-pine-light lg:block">
-          <path d="M36 0h28v36h36v28H64v36H36V64H0V36h36z" fill="currentColor" />
-        </svg>
+        {/* The emblem from the logo, large and faint. */}
+        <Image
+          src="/logo-mark-shape.webp" alt="" width={544} height={544} unoptimized priority
+          className="absolute -top-20 -right-24 hidden w-[34rem] opacity-15 lg:block"
+        />
         <div className="relative flex items-center gap-3 lg:block">
           <Mark className="size-10 lg:mb-6 lg:size-14" />
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl">Vignesh Hospital</h1>
