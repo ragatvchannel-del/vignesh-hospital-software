@@ -2,10 +2,17 @@ import { CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import { PageHeader } from "@/components/page-header";
 import { canOpen } from "@/config/modules";
 import { CancelBillForm, PaymentForm, PrintButton } from "@/features/billing/bill-actions";
+import { autopayReady, runAutopay } from "@/features/billing/autopay";
+import { AutopayCard } from "@/features/billing/autopay-parts";
+import { isLiveMandate, OPEN_CHARGE_STATUSES } from "@/features/billing/autopay-rules";
 import { BillStatus } from "@/features/billing/bill-list";
+import { planProgress } from "@/features/billing/emi";
+import { EmiPlanForm, StopPlanForm } from "@/features/billing/emi-forms";
+import { EmiSchedule, ReminderLink } from "@/features/billing/emi-parts";
 import { dbDayLabel } from "@/features/billing/labels";
 import { formatMoney, formatRate } from "@/features/billing/money";
 import { billScope, getSettings } from "@/features/billing/queries";
@@ -13,13 +20,22 @@ import { billNumber, DEPARTMENT_LABELS, isManager, METHOD_LABELS } from "@/featu
 import { labNumber } from "@/features/lab/rules";
 import { patientNumber } from "@/features/patients/format";
 import { formatExpiry } from "@/features/stock/rules";
-import { dbToDay } from "@/lib/dates";
+import { dbToDay, formatDay, today } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { requireModule } from "@/lib/session";
+import { siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Bill" };
 
-export default async function BillPage({ params }: { params: Promise<{ id: string }> }) {
+const DONE: Record<string, string> = {
+  emi: "The instalment plan has started. Print the bill to give the customer the schedule.",
+  "emi-stopped": "The instalment plan is stopped. Anything still due stays on the bill.",
+  autopay: "The AutoPay approval link is ready. The customer approves it in their UPI app.",
+  "autopay-checked": "Checked with Cashfree. Everything below is up to date.",
+  "autopay-stopped": "UPI AutoPay is stopped. Instalments are collected at the counter again.",
+};
+
+export default async function BillPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireModule("billing");
   const [bill, settings] = await Promise.all([
     db.bill.findFirst({
@@ -32,6 +48,13 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         labOrder: { select: { id: true, number: true } },
         madeBy: { select: { name: true } },
         cancelledBy: { select: { name: true } },
+        emiPlans: {
+          orderBy: { createdAt: "desc" },
+          include: {
+            instalments: true, madeBy: { select: { name: true } }, cancelledBy: { select: { name: true } },
+            mandates: { orderBy: { createdAt: "desc" }, include: { charges: { include: { instalment: { select: { number: true } } } } } },
+          },
+        },
         stockMoves: {
           where: { kind: "SOLD" },
           orderBy: { createdAt: "asc" },
@@ -52,6 +75,29 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
   const due = bill.totalPaise - bill.paidPaise;
   const title = !bill.taxed ? "Bill" : bill.taxPaise > 0 ? "Tax invoice" : "Bill of supply";
   const showTax = bill.taxPaise > 0;
+  const day = today();
+  const done = DONE[String((await searchParams).done)];
+  const plan = bill.emiPlans.find((p) => !p.cancelledAt) ?? null;
+  const stopped = bill.emiPlans.filter((p) => p.cancelledAt);
+  const progress = plan
+    ? planProgress(plan, bill.paidPaise, plan.instalments.map((row) => ({ ...row, dueOn: dbToDay(row.dueOn) })), day)
+    : null;
+  // Money AutoPay is already collecting is not asked for again at the counter.
+  const coming = (plan?.mandates ?? []).flatMap((m) => m.charges).filter((c) => OPEN_CHARGE_STATUSES.includes(c.status) && !c.billPaymentId);
+  const comingPaise = coming.reduce((sum, c) => sum + c.amountPaise, 0);
+  const counterPaise = Math.max(due - comingPaise, 0);
+  // What to collect at the counter: instalments due now that AutoPay is not already collecting, else the next such one.
+  const covered = new Set(coming.map((c) => c.instalmentId));
+  const counterRows = progress && plan
+    ? progress.rows.filter((row) => row.owingPaise > 0 && !covered.has(plan.instalments.find((i) => i.number === row.number)?.id ?? ""))
+    : [];
+  const dueNowRows = counterRows.filter((row) => row.dueOn <= day);
+  const suggestedRaw = !progress ? due
+    : dueNowRows.length ? dueNowRows.reduce((sum, row) => sum + row.owingPaise, 0)
+    : counterRows[0]?.owingPaise ?? counterPaise;
+  const suggested = Math.min(suggestedRaw, counterPaise);
+  if (plan?.mandates.some((m) => isLiveMandate(m.status))) after(() => runAutopay());
+  const site = plan ? await siteUrl() : "";
 
   return (
     <>
@@ -64,7 +110,8 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         </PageHeader>
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] print:block">
+      {done && <p className="mb-5 rounded-md bg-brand-soft px-4 py-3 text-sm text-brand-dark print:hidden">{done}</p>}
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] print:block">
         <article className="card p-5 sm:p-8 print:border-0 print:p-0 print:text-[10.5pt]">
           <header className="flex flex-wrap justify-between gap-5 border-b-2 border-brand pb-5 print:flex-nowrap">
             <div className="min-w-0">
@@ -158,6 +205,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
               </>
             )}
           </dl>
+          {plan && progress && <EmiSchedule progress={progress} financedPaise={plan.financedPaise} paidBeforePaise={plan.paidBeforePaise} />}
           <footer className="mt-8 flex flex-wrap justify-between gap-4 text-sm text-muted">
             <p>{settings.billFooter}</p>
             <p>Billed by {bill.madeBy.name}</p>
@@ -165,7 +213,60 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         </article>
 
         <div className="space-y-6 print:hidden">
-          {!bill.cancelledAt && due > 0 && <PaymentForm id={bill.id} duePaise={due} />}
+          {!bill.cancelledAt && due > 0 && counterPaise > 0 && <PaymentForm id={bill.id} duePaise={due} suggestedPaise={suggested || counterPaise} />}
+          {comingPaise > 0 && (
+            <p className="card border-wait bg-wait-soft p-5 text-sm text-wait">
+              UPI AutoPay is collecting {formatMoney(comingPaise)} ({coming.map((c) => formatDay(dbToDay(c.scheduledOn))).join(", ")}). Do not take this at the counter.
+            </p>
+          )}
+          {plan && progress && (
+            <section className="card p-5">
+              <h2 className="text-lg font-medium">Instalment plan</h2>
+              <p className="mt-1 text-sm text-muted">
+                {progress.paidCount} of {progress.rows.length} paid. Made by {plan.madeBy.name} on {dbDayLabel(plan.createdAt)}.
+              </p>
+              {progress.complete ? (
+                <p className="mt-3 rounded-md bg-brand-soft px-3 py-2 text-sm text-brand-dark">All instalments are paid.</p>
+              ) : progress.overduePaise > 0 ? (
+                <p className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
+                  {formatMoney(progress.overduePaise)} overdue ({progress.overdueCount} {progress.overdueCount === 1 ? "instalment" : "instalments"}).
+                </p>
+              ) : progress.next && (
+                <p className="mt-3 rounded-md bg-wait-soft px-3 py-2 text-sm text-wait">
+                  Next: {formatMoney(progress.next.owingPaise)} on {formatDay(progress.next.dueOn)}.
+                </p>
+              )}
+              {plan.note && <p className="mt-3 text-sm break-words">Note: {plan.note}</p>}
+              {plan.phone && !progress.complete && (
+                <div className="mt-4">
+                  <ReminderLink phone={plan.phone} hospital={settings.name} customer={bill.customerName} billNumber={number} progress={progress} count={progress.rows.length} />
+                </div>
+              )}
+              {isManager(user.role) && !progress.complete && <StopPlanForm planId={plan.id} />}
+            </section>
+          )}
+          {plan && progress && (!progress.complete || plan.mandates.length > 0) && (
+            <AutopayCard
+              billId={bill.id} planId={plan.id} mandates={plan.mandates} ready={autopayReady()} manager={isManager(user.role)}
+              phone={plan.phone} customer={bill.customerName} hospital={settings.name} site={site}
+              largestPaise={Math.max(0, ...progress.rows.filter((r) => r.owingPaise > 0).map((r) => r.amountPaise))}
+            />
+          )}
+          {!bill.cancelledAt && due > 0 && !plan && isManager(user.role) && (
+            <EmiPlanForm billId={bill.id} duePaise={due} phone={bill.customerPhone} today={day} />
+          )}
+          {stopped.length > 0 && (
+            <section className="card p-5 text-sm">
+              <h2 className="text-base font-medium">Stopped instalment plans</h2>
+              <ul className="mt-2 space-y-2">
+                {stopped.map((p) => (
+                  <li key={p.id} className="break-words text-muted">
+                    {formatMoney(p.financedPaise)} in {p.instalments.length} months, stopped on {dbDayLabel(p.cancelledAt!)} by {p.cancelledBy?.name}: {p.cancelReason}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {!bill.cancelledAt && due === 0 && bill.totalPaise > 0 && (
             <p className="card flex items-center gap-3 border-brand bg-brand-soft p-5 font-medium text-brand-dark">
               <CircleCheck size={22} aria-hidden className="shrink-0" />Paid in full, {formatMoney(bill.paidPaise)} received.

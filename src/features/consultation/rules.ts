@@ -5,6 +5,10 @@ export const DESK_ROLES: Role[] = ["ADMIN", "RECEPTION"];
 export const SETTINGS_ROLES: Role[] = ["ADMIN"];
 /** The disabled account automatic online confirmations are recorded under. Hidden from the Staff page. */
 export const SYSTEM_USERNAME = "online-booking";
+/** Records UPI AutoPay debits. Like the one above, it can never sign in. */
+export const AUTOPAY_USERNAME = "upi-autopay";
+/** The software's own accounts, kept off the staff list. */
+export const SYSTEM_USERNAMES = [SYSTEM_USERNAME, AUTOPAY_USERNAME];
 
 /** How far ahead patients can book online. */
 export const BOOK_DAYS_AHEAD = 14;

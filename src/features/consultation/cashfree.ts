@@ -4,11 +4,20 @@ import "server-only";
 // CASHFREE_SECRET_KEY and CASHFREE_ENV ("sandbox" for testing, "production" for real money).
 const VERSION = "2025-01-01";
 
+export class GatewayError extends Error {
+  constructor(message: string, readonly status: number) { super(message); }
+}
+
 export const gatewayMode = () => (process.env.CASHFREE_ENV === "production" ? "production" : "sandbox");
 export const gatewayReady = () => Boolean(process.env.CASHFREE_APP_ID && process.env.CASHFREE_SECRET_KEY);
-const base = () => (gatewayMode() === "production" ? "https://api.cashfree.com/pg" : "https://sandbox.cashfree.com/pg");
+const base = () =>
+  gatewayMode() === "production"
+    ? "https://api.cashfree.com/pg"
+    // Tests can route sandbox calls through a local relay; never used with real money.
+    : (process.env.CASHFREE_SANDBOX_BASE ?? "https://sandbox.cashfree.com/pg");
 
-async function call<T>(path: string, init: RequestInit = {}) {
+/** One call to Cashfree; a refusal is thrown with Cashfree's own message. */
+export async function gatewayCall<T>(path: string, init: RequestInit = {}) {
   const response = await fetch(`${base()}${path}`, {
     ...init,
     headers: {
@@ -21,14 +30,14 @@ async function call<T>(path: string, init: RequestInit = {}) {
     cache: "no-store",
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(`Payment gateway: ${body.message ?? response.statusText} (${response.status})`);
+  if (!response.ok) throw new GatewayError(`Payment gateway: ${body.message ?? response.statusText} (${response.status})`, response.status);
   return body as T;
 }
 
 type Order = { order_id: string; order_status: "ACTIVE" | "PAID" | "EXPIRED" | "TERMINATED" | "TERMINATION_REQUESTED"; order_amount: number; payment_session_id?: string };
 
 export function createOrder(input: { orderId: string; paise: number; customer: { id: string; name: string; phone: string }; returnUrl: string; note: string }) {
-  return call<Order>("/orders", {
+  return gatewayCall<Order>("/orders", {
     method: "POST",
     body: JSON.stringify({
       order_id: input.orderId,
@@ -42,4 +51,4 @@ export function createOrder(input: { orderId: string; paise: number; customer: {
 }
 
 /** The gateway's own word on an order; never trust the browser's redirect alone. */
-export const getOrder = (orderId: string) => call<Order>(`/orders/${encodeURIComponent(orderId)}`);
+export const getOrder = (orderId: string) => gatewayCall<Order>(`/orders/${encodeURIComponent(orderId)}`);

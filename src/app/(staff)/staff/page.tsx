@@ -4,14 +4,14 @@ import { ROLE_LABELS } from "@/config/roles";
 import { AddStaffForm, EditStaffForms } from "@/features/staff/staff-forms";
 import { db } from "@/lib/db";
 import { requireModule } from "@/lib/session";
-import { SYSTEM_USERNAME } from "@/features/consultation/rules";
+import { SYSTEM_USERNAMES } from "@/features/consultation/rules";
 
 export const metadata: Metadata = { title: "Staff" };
 
 export default async function StaffPage() {
   const admin = await requireModule("staff");
   const staff = await db.user.findMany({
-    where: { username: { not: SYSTEM_USERNAME } },
+    where: { username: { notIn: SYSTEM_USERNAMES } },
     select: { id: true, name: true, username: true, phone: true, role: true, active: true },
     orderBy: [{ active: "desc" }, { name: "asc" }],
   });

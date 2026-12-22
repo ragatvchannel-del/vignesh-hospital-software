@@ -18,18 +18,18 @@ enum Role {
 
 /// A staff member who can sign in. Staff are deactivated, never deleted.
 model User {
-  id                 String          @id @default(cuid())
-  username           String          @unique
+  id                 String           @id @default(cuid())
+  username           String           @unique
   name               String
   phone              String?
   role               Role
   passwordHash       String
-  mustChangePassword Boolean         @default(true)
-  active             Boolean         @default(true)
-  failedLogins       Int             @default(0)
-  lockedUntil        DateTime?       @db.Timestamptz(3)
-  createdAt          DateTime        @default(now()) @db.Timestamptz(3)
-  updatedAt          DateTime        @updatedAt @db.Timestamptz(3)
+  mustChangePassword Boolean          @default(true)
+  active             Boolean          @default(true)
+  failedLogins       Int              @default(0)
+  lockedUntil        DateTime?        @db.Timestamptz(3)
+  createdAt          DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @db.Timestamptz(3)
   sessions           Session[]
   auditLogs          AuditLog[]
   /// Shown to reception for doctors, e.g. "General medicine".
@@ -37,34 +37,38 @@ model User {
   hours              DoctorHours[]
   leaves             DoctorLeave[]
   appointments       Appointment[]
-  billsMade          Bill[]          @relation("BillMadeBy")
-  billsCancelled     Bill[]          @relation("BillCancelledBy")
+  billsMade          Bill[]           @relation("BillMadeBy")
+  billsCancelled     Bill[]           @relation("BillCancelledBy")
   payments           Payment[]
   purchases          Purchase[]
   stockMoves         StockMove[]
   /// The shift used to mark late arrivals and count working days.
   shiftId            String?
-  shift              Shift?          @relation(fields: [shiftId], references: [id], onDelete: Restrict)
-  attendances        Attendance[]    @relation("AttendanceOf")
-  attendanceEdits    Attendance[]    @relation("AttendanceEditedBy")
-  leaveRequests      LeaveRequest[]  @relation("LeaveOf")
-  leaveDecisions     LeaveRequest[]  @relation("LeaveDecidedBy")
-  enquiriesMade      Enquiry[]       @relation("EnquiryMadeBy")
-  enquiriesOwned     Enquiry[]       @relation("EnquiryAssignedTo")
-  enquiriesWanted    Enquiry[]       @relation("EnquiryDoctor")
-  followUpsMade      FollowUp[]      @relation("FollowUpMadeBy")
-  followUpsOwned     FollowUp[]      @relation("FollowUpAssignedTo")
-  followUpsDone      FollowUp[]      @relation("FollowUpDoneBy")
+  shift              Shift?           @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+  attendances        Attendance[]     @relation("AttendanceOf")
+  attendanceEdits    Attendance[]     @relation("AttendanceEditedBy")
+  leaveRequests      LeaveRequest[]   @relation("LeaveOf")
+  leaveDecisions     LeaveRequest[]   @relation("LeaveDecidedBy")
+  enquiriesMade      Enquiry[]        @relation("EnquiryMadeBy")
+  enquiriesOwned     Enquiry[]        @relation("EnquiryAssignedTo")
+  enquiriesWanted    Enquiry[]        @relation("EnquiryDoctor")
+  followUpsMade      FollowUp[]       @relation("FollowUpMadeBy")
+  followUpsOwned     FollowUp[]       @relation("FollowUpAssignedTo")
+  followUpsDone      FollowUp[]       @relation("FollowUpDoneBy")
   crmActivities      CrmActivity[]
   /// Doctors who take online consultations booked by patients.
-  onlineConsult      Boolean         @default(false)
-  onlineBookings     OnlineBooking[] @relation("OnlineBookingDoctor")
-  bookingsConfirmed  OnlineBooking[] @relation("OnlineBookingConfirmedBy")
+  onlineConsult      Boolean          @default(false)
+  onlineBookings     OnlineBooking[]  @relation("OnlineBookingDoctor")
+  bookingsConfirmed  OnlineBooking[]  @relation("OnlineBookingConfirmedBy")
   prescriptions      Prescription[]
-  labOrdersAsked     LabOrder[]      @relation("LabOrderDoctor")
-  labOrdersMade      LabOrder[]      @relation("LabOrderMadeBy")
-  labSamples         LabOrder[]      @relation("LabSampleBy")
-  labReports         LabOrder[]      @relation("LabReportedBy")
+  labOrdersAsked     LabOrder[]       @relation("LabOrderDoctor")
+  labOrdersMade      LabOrder[]       @relation("LabOrderMadeBy")
+  labSamples         LabOrder[]       @relation("LabSampleBy")
+  labReports         LabOrder[]       @relation("LabReportedBy")
+  couponsMade        Coupon[]
+  emiPlansMade       EmiPlan[]        @relation("EmiPlanMadeBy")
+  emiPlansCancelled  EmiPlan[]        @relation("EmiPlanCancelledBy")
+  mandatesMade       AutopayMandate[]
 }
 
 model Session {
@@ -297,11 +301,16 @@ model Bill {
   stockMoves     StockMove[]
   crmActivities  CrmActivity[]
   labOrder       LabOrder?
+  /// The coupon that gave this bill its discount.
+  couponId       String?
+  coupon         Coupon?       @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  emiPlans       EmiPlan[]
 
   @@unique([financialYear, serial])
   @@index([createdAt])
   @@index([patientId])
   @@index([appointmentId])
+  @@index([couponId])
 }
 
 model BillItem {
@@ -338,17 +347,19 @@ enum PaymentMethod {
 }
 
 model Payment {
-  id          String        @id @default(cuid())
-  billId      String
-  bill        Bill          @relation(fields: [billId], references: [id], onDelete: Restrict)
-  kind        PaymentKind   @default(PAYMENT)
-  method      PaymentMethod
+  id            String         @id @default(cuid())
+  billId        String
+  bill          Bill           @relation(fields: [billId], references: [id], onDelete: Restrict)
+  kind          PaymentKind    @default(PAYMENT)
+  method        PaymentMethod
   /// Always positive; kind says which way the money went.
-  amountPaise Int
-  reference   String?
-  takenById   String
-  takenBy     User          @relation(fields: [takenById], references: [id], onDelete: Restrict)
-  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  amountPaise   Int
+  reference     String?
+  takenById     String
+  takenBy       User           @relation(fields: [takenById], references: [id], onDelete: Restrict)
+  /// Set when the money came from a UPI AutoPay debit.
+  autopayCharge AutopayCharge?
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
 
   @@index([createdAt])
   @@index([billId])
@@ -872,4 +883,137 @@ model LabResult {
   flag       LabFlag?
 
   @@unique([itemId, position])
+}
+
+/**
+ * ─────────────────────────── Coupons ───────────────────────────
+ */
+
+enum CouponKind {
+  PERCENT
+  FLAT
+}
+
+/// A discount code customers bring to the counter.
+model Coupon {
+  id               String       @id @default(cuid())
+  /// Upper case, such as DIWALI10.
+  code             String       @unique
+  title            String
+  kind             CouponKind
+  /// Hundredths of a percent (1000 is 10%) or paise off.
+  value            Int
+  /// Caps a percent discount.
+  maxDiscountPaise Int?
+  minBillPaise     Int          @default(0)
+  departments      Department[]
+  startsOn         DateTime     @db.Date
+  /// Last day it can be used.
+  endsOn           DateTime?    @db.Date
+  /// Across all customers. Cancelled bills give their use back.
+  maxUses          Int?
+  usesPerCustomer  Int?
+  /// Only this customer can use it.
+  phone            String?
+  active           Boolean      @default(true)
+  createdById      String
+  createdBy        User         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt        DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @db.Timestamptz(3)
+  bills            Bill[]
+}
+
+/// The hospital's own no-interest monthly instalments for what is still due on a bill.
+/// Instalments are paid with ordinary payments on the bill and are counted off in order,
+/// so the bill's paid amount is the only record of what has been paid.
+model EmiPlan {
+  id              String           @id @default(cuid())
+  billId          String
+  bill            Bill             @relation(fields: [billId], references: [id], onDelete: Restrict)
+  /// What the bill had been paid when the plan started, down payment included.
+  paidBeforePaise Int
+  /// The amount split into instalments: the bill's due when the plan started.
+  financedPaise   Int
+  /// The customer's phone for reminders.
+  phone           String?
+  note            String?
+  cancelledAt     DateTime?        @db.Timestamptz(3)
+  cancelReason    String?
+  cancelledById   String?
+  cancelledBy     User?            @relation("EmiPlanCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
+  madeById        String
+  madeBy          User             @relation("EmiPlanMadeBy", fields: [madeById], references: [id], onDelete: Restrict)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  instalments     EmiInstalment[]
+  mandates        AutopayMandate[]
+
+  @@index([billId])
+  @@index([cancelledAt])
+}
+
+model EmiInstalment {
+  id          String          @id @default(cuid())
+  planId      String
+  plan        EmiPlan         @relation(fields: [planId], references: [id], onDelete: Cascade)
+  /// 1, 2, 3 and so on.
+  number      Int
+  dueOn       DateTime        @db.Date
+  amountPaise Int
+  charges     AutopayCharge[]
+
+  @@unique([planId, number])
+  @@index([dueOn])
+}
+
+/// A UPI AutoPay mandate at Cashfree for an instalment plan. The customer approves it
+/// once in their UPI app; after that each instalment is debited on its due date.
+model AutopayMandate {
+  id             String          @id @default(cuid())
+  planId         String
+  plan           EmiPlan         @relation(fields: [planId], references: [id], onDelete: Restrict)
+  /// Our id for it at Cashfree.
+  subscriptionId String          @unique
+  /// The secret in the customer's approval link.
+  code           String          @unique
+  sessionId      String
+  /// Cashfree's subscription status as last read, such as INITIALIZED or ACTIVE.
+  status         String
+  /// The most one debit can take.
+  maxPaise       Int
+  /// The UPI mandate number once approved.
+  reference      String?
+  problem        String?
+  madeById       String
+  madeBy         User            @relation(fields: [madeById], references: [id], onDelete: Restrict)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
+  checkedAt      DateTime?       @db.Timestamptz(3)
+  charges        AutopayCharge[]
+
+  @@index([planId])
+  @@index([status])
+}
+
+/// One debit asked of Cashfree for one instalment.
+model AutopayCharge {
+  id            String         @id @default(cuid())
+  mandateId     String
+  mandate       AutopayMandate @relation(fields: [mandateId], references: [id], onDelete: Restrict)
+  instalmentId  String
+  instalment    EmiInstalment  @relation(fields: [instalmentId], references: [id], onDelete: Restrict)
+  /// Our id for it at Cashfree.
+  paymentId     String         @unique
+  amountPaise   Int
+  scheduledOn   DateTime       @db.Date
+  /// Cashfree's payment status as last read: INITIALIZED, PENDING, SUCCESS, FAILED or CANCELLED.
+  status        String
+  failureReason String?
+  /// The bill payment made from it, once the money arrived.
+  billPaymentId String?        @unique
+  billPayment   Payment?       @relation(fields: [billPaymentId], references: [id], onDelete: Restrict)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+
+  @@index([mandateId])
+  @@index([instalmentId])
 }

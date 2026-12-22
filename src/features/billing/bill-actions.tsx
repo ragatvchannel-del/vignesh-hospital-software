@@ -13,14 +13,15 @@ export function PrintButton() {
   return <button type="button" className="button" onClick={() => window.print()}><Printer size={18} aria-hidden />Print</button>;
 }
 
-export function PaymentForm({ id, duePaise }: { id: string; duePaise: number }) {
+export function PaymentForm({ id, duePaise, suggestedPaise = duePaise }: { id: string; duePaise: number; suggestedPaise?: number }) {
   const [state, action, pending] = useActionState(addPayment, undefined);
   return (
     <form action={action} className="card space-y-4 p-5">
       <h2 className="text-lg font-medium">{formatMoney(duePaise)} due</h2>
+      {suggestedPaise !== duePaise && <p className="-mt-2 text-sm text-muted">{formatMoney(suggestedPaise)} is the instalment to collect now. Any amount up to the full due can be taken.</p>}
       <input type="hidden" name="id" value={id} />
       <div className="grid grid-cols-2 gap-3">
-        <label className="label">Amount (₹)<input key={duePaise} name="amount" inputMode="decimal" className="field" autoComplete="off" defaultValue={moneyToInput(duePaise)} required /></label>
+        <label className="label">Amount (₹)<input key={`${duePaise}-${suggestedPaise}`} name="amount" inputMode="decimal" className="field" autoComplete="off" defaultValue={moneyToInput(suggestedPaise)} required /></label>
         <label className="label">Paid by<select name="method" className="field">{methodOptions}</select></label>
       </div>
       <label className="label">Payment reference (optional)<input name="reference" className="field" autoComplete="off" maxLength={60} /></label>

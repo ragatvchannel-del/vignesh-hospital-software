@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Plus, Settings, Tags } from "lucide-react";
+import { CalendarClock, ChevronLeft, ChevronRight, Plus, Settings, Tags, TicketPercent } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
@@ -7,7 +7,7 @@ import { BillList } from "@/features/billing/bill-list";
 import { Collection } from "@/features/billing/collection";
 import { formatMoney } from "@/features/billing/money";
 import { BILLS_SHOWN, billsOn, searchBills, unpaidBills, unpaidTotal } from "@/features/billing/queries";
-import { PRICE_ROLES } from "@/features/billing/rules";
+import { isManager, PRICE_ROLES } from "@/features/billing/rules";
 import { addDays, formatDay, isDay, today } from "@/lib/dates";
 import { requireModule } from "@/lib/session";
 
@@ -34,6 +34,8 @@ export default async function BillingPage({ searchParams }: Props) {
         actions={
           <>
             {user.role === "ADMIN" && <Link href="/billing/settings" className="button-quiet"><Settings size={16} aria-hidden />Bill settings</Link>}
+            <Link href="/billing/emi" className="button-quiet"><CalendarClock size={16} aria-hidden />Instalments</Link>
+            {isManager(user.role) && <Link href="/billing/coupons" className="button-quiet"><TicketPercent size={16} aria-hidden />Coupons</Link>}
             {PRICE_ROLES.includes(user.role) && <Link href="/billing/prices" className="button-quiet"><Tags size={16} aria-hidden />Price list</Link>}
             <Link href="/billing/new" className="button"><Plus size={18} aria-hidden />New bill</Link>
           </>

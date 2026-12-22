@@ -1,11 +1,13 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, TicketPercent, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { FormMessage } from "@/components/form-message";
 import type { Department, PaymentMethod } from "@/generated/prisma/enums";
 import { createBill, type BillDraft } from "./actions";
+import { checkCoupon } from "./coupon-actions";
+import { couponDiscount, offerText, type CouponRule } from "./coupons";
 import { calculateBill, formatMoney, moneyToInput, parseMoney } from "./money";
 import { formatQuantity } from "@/features/stock/rules";
 import { DEPARTMENT_LABELS, METHOD_LABELS, METHODS } from "./rules";
@@ -44,13 +46,19 @@ export function BillForm({ requestKey, patientId, appointmentId, departments, se
     amount: null, method: "CASH", reference: "",
   });
   const [problem, setProblem] = useState<string>();
+  const [coupon, setCoupon] = useState<CouponRule | null>(null);
+  const [couponText, setCouponText] = useState("");
+  const [couponError, setCouponError] = useState<string>();
+  const [checking, setChecking] = useState(false);
 
   const inDepartment = services.filter((service) => service.department === department);
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = inDepartment.filter((service) => words.every((word) => service.name.toLowerCase().includes(word)));
 
   const counted = lines.map((line) => ({ ...line, quantity: /^\d{1,5}$/.test(line.quantity) ? Number(line.quantity) : 0 }));
-  const discountPaise = parseMoney(discount.amount || "0") ?? 0;
+  const subtotalPaise = counted.reduce((sum, line) => sum + line.quantity * line.unitPricePaise, 0);
+  const offer = coupon ? couponDiscount(coupon, subtotalPaise) : null;
+  const discountPaise = offer ? offer.discountPaise : parseMoney(discount.amount || "0") ?? 0;
   const bill = calculateBill(counted, discountPaise, gstEnabled);
   // Until someone types an amount, assume the whole bill is paid now.
   const paidText = payment.amount ?? moneyToInput(Math.max(0, bill.totalPaise));
@@ -83,7 +91,28 @@ export function BillForm({ requestKey, patientId, appointmentId, departments, se
     return stock && line.quantity > stock.available;
   });
 
+  async function applyCoupon() {
+    if (!couponText.trim()) return setCouponError("Enter the coupon code.");
+    setChecking(true);
+    setCouponError(undefined);
+    try {
+      const result = await checkCoupon({ code: couponText, department, patientId, phone: customer.phone });
+      if ("error" in result) setCouponError(result.error);
+      else {
+        setCoupon(result.rule);
+        setDiscount({ amount: "", reason: "" });
+        setCouponText("");
+      }
+    } catch {
+      setCouponError("The coupon could not be checked. Try again.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
   function save() {
+    // The coupon note above already says what is missing.
+    if (offer?.problem) return;
     if (shortLine) {
       const stock = stockOf(shortLine.serviceId)!;
       return setProblem(stock.available === 0 ? `${shortLine.name} is out of stock.` : `Only ${formatQuantity(stock.available, stock.unit)} of ${shortLine.name} in stock.`);
@@ -96,7 +125,8 @@ export function BillForm({ requestKey, patientId, appointmentId, departments, se
       requestKey, department, patientId, appointmentId, labOrderId,
       customerName: customer.name, customerPhone: customer.phone,
       lines: counted.map(({ serviceId, name, unitPricePaise, quantity }) => ({ serviceId, name, unitPricePaise, quantity })),
-      discountPaise, discountReason: discount.reason, expectedTotalPaise: bill.totalPaise,
+      discountPaise: coupon ? 0 : discountPaise, discountReason: coupon ? "" : discount.reason, couponCode: coupon?.code ?? "",
+      expectedTotalPaise: bill.totalPaise,
       paidPaise, method: payment.method, reference: payment.reference,
     };
     const form = new FormData();
@@ -131,7 +161,7 @@ export function BillForm({ requestKey, patientId, appointmentId, departments, se
                     name="department"
                     className="sr-only"
                     checked={department === option}
-                    onChange={() => { setDepartment(option); setLines([]); setSearch(""); }}
+                    onChange={() => { setDepartment(option); setLines([]); setSearch(""); setCoupon(null); setCouponError(undefined); }}
                   />
                   {DEPARTMENT_LABELS[option]}
                 </label>
@@ -228,7 +258,39 @@ export function BillForm({ requestKey, patientId, appointmentId, departments, se
       </div>
 
       <div className="card space-y-5 p-5 sm:p-6 xl:sticky xl:top-24">
-        {canManage && (
+        {coupon ? (
+          <div className="space-y-2">
+            <div className="flex items-start justify-between gap-3 rounded-md bg-brand-soft px-3 py-2.5 text-sm text-brand-dark">
+              <p>
+                <span className="flex items-center gap-1.5 font-semibold"><TicketPercent size={16} aria-hidden />{coupon.code}</span>
+                <span className="block">{coupon.title}: {offerText(coupon)}</span>
+              </p>
+              <button type="button" className="-m-1 p-1 hover:text-danger" aria-label={`Remove coupon ${coupon.code}`} onClick={() => setCoupon(null)}>
+                <X size={16} aria-hidden />
+              </button>
+            </div>
+            {offer?.problem && <p className="rounded-md bg-wait-soft px-3 py-2 text-sm text-wait">{offer.problem}</p>}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <div className="flex items-end gap-2">
+              <label className="label min-w-0 flex-1">
+                Coupon code
+                <input
+                  className="field uppercase"
+                  autoComplete="off"
+                  maxLength={20}
+                  value={couponText}
+                  onChange={(e) => setCouponText(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCoupon(); } }}
+                />
+              </label>
+              <button type="button" className="button-quiet" onClick={applyCoupon} disabled={checking}>{checking ? "Checking…" : "Apply"}</button>
+            </div>
+            {couponError && <p className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{couponError}</p>}
+          </div>
+        )}
+        {canManage && !coupon && (
           <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3">
             <label className="label">Discount (₹)<input className="field" inputMode="decimal" autoComplete="off" value={discount.amount} onChange={(e) => setDiscount({ ...discount, amount: e.target.value })} /></label>
             <label className="label">Reason<input className="field" autoComplete="off" maxLength={200} value={discount.reason} onChange={(e) => setDiscount({ ...discount, reason: e.target.value })} /></label>
@@ -238,7 +300,7 @@ export function BillForm({ requestKey, patientId, appointmentId, departments, se
           {discountPaise > 0 && (
             <>
               <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="tabular-nums">{formatMoney(bill.subtotalPaise)}</dd></div>
-              <div className="flex justify-between"><dt className="text-muted">Discount</dt><dd className="tabular-nums">{formatMoney(-discountPaise)}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">{coupon ? `Coupon ${coupon.code}` : "Discount"}</dt><dd className="tabular-nums">{formatMoney(-discountPaise)}</dd></div>
             </>
           )}
           {gstEnabled && <div className="flex justify-between"><dt className="text-muted">GST included</dt><dd className="tabular-nums">{formatMoney(bill.taxPaise)}</dd></div>}

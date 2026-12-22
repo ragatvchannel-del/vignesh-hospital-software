@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit";
@@ -9,6 +10,10 @@ import { today } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { requireModule } from "@/lib/session";
 import { returnToStock, StockShortage, takeFromStock } from "@/features/stock/movement";
+import { stopMandatesOfBill } from "./autopay";
+import { OPEN_CHARGE_STATUSES } from "./autopay-rules";
+import { usableCoupon } from "./coupon-check";
+import { couponDiscount } from "./coupons";
 import { calculateBill, formatMoney, GST_RATES, MAX_BILL_PAISE, parseMoney } from "./money";
 import { billScope, getSettings } from "./queries";
 import { billNumber, DEPARTMENTS, departmentsFor, financialYearOf, isManager, MANAGER_ROLES, METHODS, PRICE_ROLES } from "./rules";
@@ -18,6 +23,7 @@ export type BillingState = { error?: string; success?: string; savedBillId?: str
 const id = z.string().min(1).max(50);
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`);
 class LabOrderBilled extends Error {}
+class CouponProblem extends Error {}
 const isDuplicate = (error: unknown) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 
 const billSchema = z.object({
@@ -39,6 +45,7 @@ const billSchema = z.object({
     .max(100, "A bill can have at most 100 items."),
   discountPaise: z.number().int().min(0),
   discountReason: text(200),
+  couponCode: text(40).optional(),
   expectedTotalPaise: z.number().int(),
   paidPaise: z.number().int().min(0),
   method: z.enum(METHODS),
@@ -63,6 +70,7 @@ export async function createBill(_: BillingState, form: FormData): Promise<Billi
   if (!manager && input.discountPaise > 0) return { error: "Only Admin or Accounts can give a discount." };
   if (!manager && input.lines.some((line) => !line.serviceId)) return { error: "Only Admin or Accounts can add items that are not on the price list." };
   if (input.discountPaise > 0 && input.discountReason.length < 3) return { error: "Enter a reason for the discount." };
+  if (input.couponCode && input.discountPaise > 0) return { error: "Use either a coupon or a discount, not both." };
 
   const alreadySaved = await db.bill.findUnique({ where: { requestKey: input.requestKey }, select: { id: true } });
   if (alreadySaved) return { error: "This bill has already been saved.", savedBillId: alreadySaved.id };
@@ -103,8 +111,24 @@ export async function createBill(_: BillingState, form: FormData): Promise<Billi
     });
   }
 
+  // A coupon is checked here and again inside the transaction; its discount is worked out here, never taken from the browser.
+  const customer = { patientId: patient?.id ?? null, phone: patient?.phone ?? (input.customerPhone || null) };
+  let discountPaise = input.discountPaise;
+  let discountReason = input.discountPaise > 0 ? input.discountReason : null;
+  let couponId: string | null = null;
+  if (input.couponCode) {
+    const found = await usableCoupon(db, { code: input.couponCode, department: input.department, ...customer });
+    if ("error" in found) return { error: found.error };
+    const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.unitPricePaise, 0);
+    const offer = couponDiscount(found.coupon, subtotal);
+    if (offer.problem) return { error: offer.problem };
+    discountPaise = offer.discountPaise;
+    discountReason = `Coupon ${found.coupon.code}: ${found.coupon.title}`;
+    couponId = found.coupon.id;
+  }
+
   const settings = await getSettings();
-  const bill = calculateBill(lines, input.discountPaise, settings.gstEnabled);
+  const bill = calculateBill(lines, discountPaise, settings.gstEnabled);
   if (bill.subtotalPaise > MAX_BILL_PAISE) return { error: "The bill is too large." };
   if (bill.totalPaise < 0) return { error: "The discount is more than the bill." };
   if (bill.totalPaise !== input.expectedTotalPaise) {
@@ -122,6 +146,12 @@ export async function createBill(_: BillingState, form: FormData): Promise<Billi
         create: { financialYear, last: 1 },
         update: { last: { increment: 1 } },
       });
+      if (couponId) {
+        // Locks the coupon, so its last use cannot be taken by two bills.
+        await tx.$queryRaw`SELECT "id" FROM "Coupon" WHERE "id" = ${couponId} FOR UPDATE`;
+        const still = await usableCoupon(tx, { code: input.couponCode!, department: input.department, ...customer });
+        if ("error" in still) throw new CouponProblem(still.error);
+      }
       const saved = await tx.bill.create({
         data: {
           financialYear, serial, requestKey: input.requestKey, department: input.department,
@@ -129,8 +159,7 @@ export async function createBill(_: BillingState, form: FormData): Promise<Billi
           customerName: patient?.name ?? input.customerName,
           customerPhone: patient?.phone ?? (input.customerPhone || null),
           taxed: settings.gstEnabled, gstin: settings.gstEnabled ? settings.gstin : null,
-          subtotalPaise: bill.subtotalPaise, discountPaise: input.discountPaise,
-          discountReason: input.discountPaise > 0 ? input.discountReason : null,
+          subtotalPaise: bill.subtotalPaise, discountPaise, discountReason, couponId,
           taxPaise: bill.taxPaise, totalPaise: bill.totalPaise, paidPaise: input.paidPaise, madeById: user.id,
           items: { create: bill.items.map((item, position) => ({ ...item, position })) },
           payments: input.paidPaise > 0
@@ -151,12 +180,13 @@ export async function createBill(_: BillingState, form: FormData): Promise<Billi
         userId: user.id, action: "bill.create", entity: "Bill", entityId: saved.id,
         details: {
           number: billNumber(saved), department: input.department, totalPaise: bill.totalPaise,
-          discountPaise: input.discountPaise, discountReason: saved.discountReason, paidPaise: input.paidPaise,
+          discountPaise, discountReason: saved.discountReason, paidPaise: input.paidPaise,
         },
       });
       return saved.id;
     });
   } catch (error) {
+    if (error instanceof CouponProblem) return { error: error.message };
     if (error instanceof LabOrderBilled) return { error: "This lab order was billed by someone else just now. Check the lab order." };
     if (error instanceof StockShortage) return { error: `${error.message} Change the quantity or check the stock page.` };
     if (isDuplicate(error)) return { error: "This bill was just saved or another bill was saved at the same moment. Check the bill list before trying again." };
@@ -200,6 +230,17 @@ export async function addPayment(_: BillingState, form: FormData): Promise<Billi
     const due = bill.totalPaise - bill.paidPaise;
     if (due === 0) return "This bill is already fully paid.";
     if (amount > due) return `Only ${formatMoney(due)} is due.`;
+    // Money UPI AutoPay is already collecting must not be taken again at the counter.
+    const { _sum } = await tx.autopayCharge.aggregate({
+      where: { status: { in: OPEN_CHARGE_STATUSES }, mandate: { plan: { billId: bill.id } } },
+      _sum: { amountPaise: true },
+    });
+    const coming = _sum.amountPaise ?? 0;
+    if (coming > 0 && amount > due - coming) {
+      return due - coming > 0
+        ? `UPI AutoPay is already collecting ${formatMoney(coming)} of this. Take at most ${formatMoney(due - coming)} now.`
+        : `UPI AutoPay is already collecting the ${formatMoney(coming)} due. Nothing more can be taken now.`;
+    }
     await tx.payment.create({ data: { billId: bill.id, amountPaise: amount, method, reference: reference || null, takenById: user.id } });
     await tx.bill.update({ where: { id: bill.id }, data: { paidPaise: { increment: amount } } });
     await writeAudit(tx, {
@@ -235,6 +276,11 @@ export async function cancelBill(_: BillingState, form: FormData): Promise<Billi
       where: { id: bill.id },
       data: { paidPaise: 0, cancelledAt: new Date(), cancelReason: reason, cancelledById: user.id },
     });
+    // An instalment plan ends with its bill.
+    await tx.emiPlan.updateMany({
+      where: { billId: bill.id, cancelledAt: null },
+      data: { cancelledAt: new Date(), cancelReason: "The bill was cancelled.", cancelledById: user.id },
+    });
     const restockedUnits = await returnToStock(tx, bill.id, user.id);
     await writeAudit(tx, {
       userId: user.id, action: "bill.cancel", entity: "Bill", entityId: bill.id,
@@ -242,6 +288,7 @@ export async function cancelBill(_: BillingState, form: FormData): Promise<Billi
     });
     return null;
   });
+  if (!error) after(() => stopMandatesOfBill(parsed.data.id));
   revalidatePath("/billing", "layout");
   revalidatePath("/stock", "layout");
   revalidatePath("/lab", "layout");

@@ -8,7 +8,7 @@ import { writeAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
 import { requireModule } from "@/lib/session";
-import { SYSTEM_USERNAME } from "@/features/consultation/rules";
+import { SYSTEM_USERNAMES } from "@/features/consultation/rules";
 
 export type StaffFormState =
   | { error?: string; success?: string; values?: Record<string, string> }
@@ -60,7 +60,7 @@ export async function addStaff(_: StaffFormState, form: FormData): Promise<Staff
 
 /** The software's own disabled account must never be switched on or given a password. */
 const isSystemAccount = async (id: string) =>
-  Boolean(await db.user.findFirst({ where: { id, username: SYSTEM_USERNAME }, select: { id: true } }));
+  Boolean(await db.user.findFirst({ where: { id, username: { in: SYSTEM_USERNAMES } }, select: { id: true } }));
 
 const updateSchema = z.object({ id: z.string().min(1), role, active: z.enum(["true", "false"]) });
 
