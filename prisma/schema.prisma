@@ -69,6 +69,7 @@ model User {
   emiPlansMade       EmiPlan[]        @relation("EmiPlanMadeBy")
   emiPlansCancelled  EmiPlan[]        @relation("EmiPlanCancelledBy")
   mandatesMade       AutopayMandate[]
+  paymentLinksMade   PaymentLink[]
 }
 
 model Session {
@@ -305,6 +306,7 @@ model Bill {
   couponId       String?
   coupon         Coupon?       @relation(fields: [couponId], references: [id], onDelete: Restrict)
   emiPlans       EmiPlan[]
+  paymentLinks   PaymentLink[]
 
   @@unique([financialYear, serial])
   @@index([createdAt])
@@ -359,6 +361,8 @@ model Payment {
   takenBy       User           @relation(fields: [takenById], references: [id], onDelete: Restrict)
   /// Set when the money came from a UPI AutoPay debit.
   autopayCharge AutopayCharge?
+  /// Set when the money came through a payment link.
+  paymentLink   PaymentLink?
   createdAt     DateTime       @default(now()) @db.Timestamptz(3)
 
   @@index([createdAt])
@@ -1016,4 +1020,36 @@ model AutopayCharge {
 
   @@index([mandateId])
   @@index([instalmentId])
+}
+
+/// A Cashfree payment page for part or all of a bill, sent to the customer.
+/// They pay there by card, card EMI, UPI or net banking; the hospital gets the
+/// whole amount and any EMI is between the customer and their bank.
+model PaymentLink {
+  id          String    @id @default(cuid())
+  billId      String
+  bill        Bill      @relation(fields: [billId], references: [id], onDelete: Restrict)
+  /// The secret in the customer's link.
+  code        String    @unique
+  /// Our order id at Cashfree.
+  orderId     String    @unique
+  sessionId   String
+  amountPaise Int
+  /// Cashfree's order status as last read: ACTIVE, PAID, EXPIRED or TERMINATED.
+  status      String
+  expiresAt   DateTime  @db.Timestamptz(3)
+  /// The bill payment made from it, once the money arrived.
+  paymentId   String?   @unique
+  payment     Payment?  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  /// How the customer paid, such as "Credit card EMI".
+  paidWith    String?
+  problem     String?
+  madeById    String
+  madeBy      User      @relation(fields: [madeById], references: [id], onDelete: Restrict)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  checkedAt   DateTime? @db.Timestamptz(3)
+
+  @@index([billId])
+  @@index([status])
 }

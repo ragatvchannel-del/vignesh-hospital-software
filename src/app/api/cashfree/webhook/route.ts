@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { after } from "next/server";
 import { runAutopay } from "@/features/billing/autopay";
+import { runPayLinks } from "@/features/billing/pay-links";
 import { db } from "@/lib/db";
 
 /**
@@ -34,6 +35,12 @@ export async function POST(request: Request) {
   if (event.type?.startsWith("SUBSCRIPTION") && subscriptionId) {
     const mandate = await db.autopayMandate.findUnique({ where: { subscriptionId }, select: { id: true } });
     if (mandate) after(() => runAutopay({ force: true, mandateIds: [mandate.id] }));
+  }
+  // Payments on a bill's payment link.
+  const order = data.order as { order_id?: string } | undefined;
+  if (order?.order_id) {
+    const link = await db.paymentLink.findUnique({ where: { orderId: order.order_id }, select: { id: true } });
+    if (link) after(() => runPayLinks({ force: true, linkIds: [link.id] }));
   }
   return Response.json({ ok: true });
 }

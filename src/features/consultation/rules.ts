@@ -7,8 +7,10 @@ export const SETTINGS_ROLES: Role[] = ["ADMIN"];
 export const SYSTEM_USERNAME = "online-booking";
 /** Records UPI AutoPay debits. Like the one above, it can never sign in. */
 export const AUTOPAY_USERNAME = "upi-autopay";
+/** Records money paid through a bill payment link. It can never sign in either. */
+export const PAYLINK_USERNAME = "payment-link";
 /** The software's own accounts, kept off the staff list. */
-export const SYSTEM_USERNAMES = [SYSTEM_USERNAME, AUTOPAY_USERNAME];
+export const SYSTEM_USERNAMES = [SYSTEM_USERNAME, AUTOPAY_USERNAME, PAYLINK_USERNAME];
 
 /** How far ahead patients can book online. */
 export const BOOK_DAYS_AHEAD = 14;

@@ -8,6 +8,7 @@ import { Doctors, LatestPatients, NextDays, PastDays, Queue } from "@/features/d
 import { TodayCard } from "@/features/attendance/parts";
 import { after } from "next/server";
 import { runAutopay } from "@/features/billing/autopay";
+import { runPayLinks } from "@/features/billing/pay-links";
 import { CollectionPanel } from "@/features/dashboard/collection-panel";
 import { bookingsByDay, setupSteps } from "@/features/dashboard/queries";
 import { CrmPanel } from "@/features/dashboard/crm-panel";
@@ -22,7 +23,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
   const user = await requireModule("dashboard");
-  after(() => runAutopay());
+  after(async () => { await runAutopay(); await runPayLinks(); });
 
   // Pharmacy and accounts do not see appointments.
   if (!canOpen(user.role, "appointments")) {

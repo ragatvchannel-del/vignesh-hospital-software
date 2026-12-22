@@ -15,6 +15,9 @@ import { EmiPlanForm, StopPlanForm } from "@/features/billing/emi-forms";
 import { EmiSchedule, ReminderLink } from "@/features/billing/emi-parts";
 import { dbDayLabel } from "@/features/billing/labels";
 import { formatMoney, formatRate } from "@/features/billing/money";
+import { PayLinkCard } from "@/features/billing/pay-link-parts";
+import { isOpenLink } from "@/features/billing/pay-link-rules";
+import { payLinksReady, runPayLinks } from "@/features/billing/pay-links";
 import { billScope, getSettings } from "@/features/billing/queries";
 import { billNumber, DEPARTMENT_LABELS, isManager, METHOD_LABELS } from "@/features/billing/rules";
 import { labNumber } from "@/features/lab/rules";
@@ -33,6 +36,10 @@ const DONE: Record<string, string> = {
   autopay: "The AutoPay approval link is ready. The customer approves it in their UPI app.",
   "autopay-checked": "Checked with Cashfree. Everything below is up to date.",
   "autopay-stopped": "UPI AutoPay is stopped. Instalments are collected at the counter again.",
+  link: "The payment link is ready. Send it to the customer, or let them scan the QR code.",
+  "link-checked": "Checked with Cashfree. Everything below is up to date.",
+  "link-cancelled": "The payment link is cancelled.",
+  "link-paid": "The customer had already paid through the link, so it was recorded instead of cancelled.",
 };
 
 export default async function BillPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -48,6 +55,7 @@ export default async function BillPage({ params, searchParams }: { params: Promi
         labOrder: { select: { id: true, number: true } },
         madeBy: { select: { name: true } },
         cancelledBy: { select: { name: true } },
+        paymentLinks: { orderBy: { createdAt: "desc" } },
         emiPlans: {
           orderBy: { createdAt: "desc" },
           include: {
@@ -97,7 +105,12 @@ export default async function BillPage({ params, searchParams }: { params: Promi
     : counterRows[0]?.owingPaise ?? counterPaise;
   const suggested = Math.min(suggestedRaw, counterPaise);
   if (plan?.mandates.some((m) => isLiveMandate(m.status))) after(() => runAutopay());
-  const site = plan ? await siteUrl() : "";
+  const openLinks = bill.paymentLinks.filter((l) => isOpenLink(l.status));
+  const linkPaise = openLinks.reduce((sum, l) => sum + l.amountPaise, 0);
+  const linkRoom = bill.cancelledAt ? 0 : Math.max(counterPaise - linkPaise, 0);
+  if (openLinks.length) after(() => runPayLinks());
+  const showLinks = bill.paymentLinks.length > 0 || (payLinksReady() && linkRoom > 0);
+  const site = plan || showLinks ? await siteUrl() : "";
 
   return (
     <>
@@ -214,6 +227,18 @@ export default async function BillPage({ params, searchParams }: { params: Promi
 
         <div className="space-y-6 print:hidden">
           {!bill.cancelledAt && due > 0 && counterPaise > 0 && <PaymentForm id={bill.id} duePaise={due} suggestedPaise={suggested || counterPaise} />}
+          {linkPaise > 0 && (
+            <p className="card border-wait bg-wait-soft p-5 text-sm text-wait">
+              A payment link for {formatMoney(linkPaise)} is open. If the customer pays at the counter instead, cancel the link.
+            </p>
+          )}
+          {showLinks && (
+            <PayLinkCard
+              billId={bill.id} links={bill.paymentLinks} ready={payLinksReady()} roomPaise={linkRoom}
+              suggestedPaise={Math.min(suggested || counterPaise, linkRoom)} phone={plan?.phone ?? bill.customerPhone}
+              customer={bill.customerName} hospital={settings.name} billNumber={number} site={site}
+            />
+          )}
           {comingPaise > 0 && (
             <p className="card border-wait bg-wait-soft p-5 text-sm text-wait">
               UPI AutoPay is collecting {formatMoney(comingPaise)} ({coming.map((c) => formatDay(dbToDay(c.scheduledOn))).join(", ")}). Do not take this at the counter.

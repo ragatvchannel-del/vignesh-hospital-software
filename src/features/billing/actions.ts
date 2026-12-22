@@ -11,6 +11,7 @@ import { db } from "@/lib/db";
 import { requireModule } from "@/lib/session";
 import { returnToStock, StockShortage, takeFromStock } from "@/features/stock/movement";
 import { stopMandatesOfBill } from "./autopay";
+import { closeLinksBeyondDue } from "./pay-links";
 import { OPEN_CHARGE_STATUSES } from "./autopay-rules";
 import { usableCoupon } from "./coupon-check";
 import { couponDiscount } from "./coupons";
@@ -248,6 +249,8 @@ export async function addPayment(_: BillingState, form: FormData): Promise<Billi
     });
     return null;
   });
+  // A link asking for more than is now due is closed, so the customer cannot pay twice.
+  if (!error) after(() => closeLinksBeyondDue(parsed.data.id));
   revalidatePath("/billing", "layout");
   return error ? { error } : { success: `${formatMoney(amount)} received.` };
 }
@@ -288,7 +291,7 @@ export async function cancelBill(_: BillingState, form: FormData): Promise<Billi
     });
     return null;
   });
-  if (!error) after(() => stopMandatesOfBill(parsed.data.id));
+  if (!error) after(async () => { await stopMandatesOfBill(parsed.data.id); await closeLinksBeyondDue(parsed.data.id); });
   revalidatePath("/billing", "layout");
   revalidatePath("/stock", "layout");
   revalidatePath("/lab", "layout");

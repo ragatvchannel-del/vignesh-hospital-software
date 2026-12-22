@@ -8,6 +8,7 @@ import { addDays, dayToDb, dbToDay, today } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { AUTOPAY_MAX_PAISE, CHARGE_AHEAD_DAYS, LIVE_STATUSES, MAX_TRIES, OPEN_CHARGE_STATUSES } from "./autopay-rules";
 import { planProgress } from "./emi";
+import { OPEN_LINK_STATUSES } from "./pay-link-rules";
 import { formatMoney } from "./money";
 import { billNumber } from "./rules";
 
@@ -185,6 +186,8 @@ async function raiseCharges(mandateId: string) {
     await tx.$queryRaw`SELECT "id" FROM "AutopayMandate" WHERE "id" = ${mandateId} FOR UPDATE`;
     const mandate = await tx.autopayMandate.findUniqueOrThrow({ where: { id: mandateId }, include: { charges: true, plan: { include: planInclude } } });
     if (mandate.status !== "ACTIVE" || mandate.plan.cancelledAt || mandate.plan.bill.cancelledAt) return;
+    // While a payment link is open on the bill, the customer may be paying that way; debit after it closes.
+    if (await tx.paymentLink.count({ where: { billId: mandate.plan.billId, status: { in: OPEN_LINK_STATUSES } } })) return;
     const progress = progressOf(mandate.plan);
     for (const row of progress.rows) {
       if (row.owingPaise === 0 || row.dueOn > addDays(day, CHARGE_AHEAD_DAYS)) continue;
