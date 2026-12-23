@@ -22,7 +22,7 @@ import { confirmBooking } from "./confirm";
 import { settleGatewayPayment } from "./gateway";
 import { ensureRoom, joinUrl, videoReady } from "./daily";
 import {
-  BOOK_DAYS_AHEAD, DESK_ROLES, isUpiId, isUtr, MAX_UNPAID_PER_PHONE, SETTINGS_ROLES, UNPAID_HOURS,
+  BOOK_DAYS_AHEAD, DESK_ROLES, feeBlocksJoin, isUpiId, isUtr, MAX_UNPAID_PER_PHONE, SETTINGS_ROLES, UNPAID_HOURS,
   type RxItem,
 } from "./rules";
 
@@ -77,10 +77,11 @@ export async function joinAsPatient(_: ConsultState, form: FormData): Promise<Co
   if (!code) return { error: "This link is not valid." };
   const visit = await db.appointment.findFirst({
     where: { joinCode: code, mode: "ONLINE" },
-    select: { id: true, date: true, status: true, videoRoom: true, patient: { select: { name: true } } },
+    select: { id: true, date: true, status: true, videoRoom: true, feeStatus: true, patient: { select: { name: true } } },
   });
   if (!visit) return { error: "This consultation link could not be found." };
   if (visit.status === "CANCELLED") return { error: "This appointment has been cancelled." };
+  if (feeBlocksJoin(visit.feeStatus)) return { error: "Please pay the consultation fee on this page first." };
 
   const day = dbToDay(visit.date);
   let url: string;
@@ -196,7 +197,8 @@ export async function submitUpiReference(_: ConsultState, form: FormData): Promi
   if (booking.status === "CANCELLED") return { error: "This booking has been cancelled." };
   if (booking.feePaise <= 0) return { error: "No payment is needed for this booking." };
   // One UPI payment can pay for one booking only.
-  const reused = await db.onlineBooking.findFirst({ where: { upiReference: ref, id: { not: booking.id } }, select: { id: true } });
+  const reused = await db.onlineBooking.findFirst({ where: { upiReference: ref, id: { not: booking.id } }, select: { id: true } })
+    ?? await db.appointment.findFirst({ where: { feeUtr: ref }, select: { id: true } });
   if (reused) return { error: "This UTR number has already been used for another booking. Check the number in your payment app." };
 
   await db.onlineBooking.update({

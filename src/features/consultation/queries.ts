@@ -42,6 +42,7 @@ export function visitByJoinCode(joinCode: string) {
     where: { joinCode, mode: "ONLINE" },
     select: {
       id: true, date: true, session: true, token: true, status: true, reason: true, videoRoom: true,
+      feeStatus: true, feePaise: true, feeUtr: true, feeOrderId: true, feeProblem: true,
       doctor: { select: { name: true, speciality: true } },
       patient: { select: { name: true } },
       prescription: { select: { code: true } },
@@ -104,6 +105,7 @@ export function onlineConsultations(viewer: { id: string; role: Role }, includeP
     },
     select: {
       id: true, date: true, session: true, token: true, status: true, reason: true, joinCode: true, videoRoom: true,
+      feeStatus: true, feePaise: true,
       doctor: { select: { id: true, name: true, speciality: true } },
       patient: { select: { id: true, number: true, name: true, gender: true, dateOfBirth: true, phone: true } },
       prescription: { select: { code: true } },

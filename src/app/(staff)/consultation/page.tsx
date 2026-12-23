@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
+import { formatMoney } from "@/features/billing/money";
+import { FEE_LABELS, FEE_STYLES, feeBlocksJoin } from "@/features/consultation/rules";
 import { SESSION_LABELS } from "@/features/appointments/status";
 import { getSettings } from "@/features/billing/queries";
 import { CopyLink } from "@/features/consultation/copy-link";
@@ -107,6 +109,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
           {visits.map((visit) => {
             const day = dbToDay(visit.date);
             const joinUrl = visit.joinCode ? `${origin}/join/${visit.joinCode}` : null;
+            const feeDue = visit.status !== "CANCELLED" && feeBlocksJoin(visit.feeStatus);
             return (
               <li key={visit.id} className="flex flex-col gap-3 p-5 lg:flex-row lg:items-center lg:justify-between">
                 <div className="min-w-0 space-y-1">
@@ -116,6 +119,9 @@ export default async function ConsultationPage({ searchParams }: Props) {
                       {visit.patient.name}
                     </Link>
                     <StatusBadge status={visit.status} />
+                    {feeDue && visit.feeStatus && (
+                      <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${FEE_STYLES[visit.feeStatus]}`}>{FEE_LABELS[visit.feeStatus]}</span>
+                    )}
                   </div>
                   <p className="text-sm text-muted">
                     {formatDay(day)}, {SESSION_LABELS[visit.session].toLowerCase()} · {visit.doctor.name}
@@ -133,7 +139,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
                       <a
                         href={whatsappLink(
                           visit.patient.phone,
-                          `Dear ${visit.patient.name}, your online consultation with ${visit.doctor.name} is on ${formatDay(day)} (${SESSION_LABELS[visit.session].toLowerCase()}), token ${visit.token}. Join here: ${joinUrl}`,
+                          `Dear ${visit.patient.name}, your online consultation with ${visit.doctor.name} is on ${formatDay(day)} (${SESSION_LABELS[visit.session].toLowerCase()}), token ${visit.token}. ${feeDue ? `Please pay the consultation fee of ${formatMoney(visit.feePaise ?? 0)} on this page, then join there: ` : "Join here: "}${joinUrl}`,
                         )}
                         target="_blank"
                         rel="noreferrer"

@@ -44,7 +44,7 @@ export function listAppointments(day: string, doctorId?: string) {
   return db.appointment.findMany({
     where: { date: dayToDb(day), doctorId },
     select: {
-      id: true, token: true, status: true, session: true, mode: true, reason: true, arrivedAt: true,
+      id: true, token: true, status: true, session: true, mode: true, reason: true, arrivedAt: true, feeStatus: true,
       doctor: { select: { id: true, name: true, speciality: true } },
       patient: { select: { id: true, number: true, name: true, gender: true, dateOfBirth: true, phone: true } },
     },

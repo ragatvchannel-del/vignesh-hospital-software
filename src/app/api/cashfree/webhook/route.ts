@@ -2,7 +2,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { after } from "next/server";
 import { runAutopay } from "@/features/billing/autopay";
 import { runPayLinks } from "@/features/billing/pay-links";
+import { settleVisitFee } from "@/features/consultation/visit-fee";
 import { db } from "@/lib/db";
+import { siteUrl } from "@/lib/site";
 
 /**
  * Cashfree calls this when something changes. The message only says "look
@@ -41,6 +43,12 @@ export async function POST(request: Request) {
   if (order?.order_id) {
     const link = await db.paymentLink.findUnique({ where: { orderId: order.order_id }, select: { id: true } });
     if (link) after(() => runPayLinks({ force: true, linkIds: [link.id] }));
+    // The fee of an online visit booked by staff.
+    const visit = await db.appointment.findUnique({ where: { feeOrderId: order.order_id }, select: { id: true } });
+    if (visit) {
+      const origin = await siteUrl();
+      after(() => settleVisitFee(visit.id, origin));
+    }
   }
   return Response.json({ ok: true });
 }

@@ -7,6 +7,7 @@ import { SESSION_LABELS } from "@/features/appointments/status";
 import type { SessionOption } from "@/features/appointments/queries";
 import { formatMinutes } from "@/lib/dates";
 import { confirmFreeBooking, createOnlineBooking, startGatewayPayment, submitUpiReference } from "./actions";
+import { sendVisitUtr, startVisitPayment } from "./visit-fee-actions";
 
 type BookingFormProps = {
   doctorId: string;
@@ -125,8 +126,9 @@ function loadCashfree() {
   });
 }
 
-export function GatewayPayButton({ code, amountLabel }: { code: string; amountLabel: string }) {
-  const [state, action, pending] = useActionState(startGatewayPayment, undefined);
+/** forVisit: the fee on a video call link staff sent, rather than a booking. */
+export function GatewayPayButton({ code, amountLabel, forVisit = false }: { code: string; amountLabel: string; forVisit?: boolean }) {
+  const [state, action, pending] = useActionState(forVisit ? startVisitPayment : startGatewayPayment, undefined);
   const [problem, setProblem] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
   const session = state?.checkout;
@@ -160,8 +162,8 @@ export function GatewayPayButton({ code, amountLabel }: { code: string; amountLa
   );
 }
 
-export function UpiReferenceForm({ code }: { code: string }) {
-  const [state, action, pending] = useActionState(submitUpiReference, undefined);
+export function UpiReferenceForm({ code, forVisit = false }: { code: string; forVisit?: boolean }) {
+  const [state, action, pending] = useActionState(forVisit ? sendVisitUtr : submitUpiReference, undefined);
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="code" value={code} />

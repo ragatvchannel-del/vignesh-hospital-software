@@ -257,3 +257,80 @@ export async function emailConfirmedBooking(bookingId: string, origin: string) {
   const patientEmail = await sendBookingEmail(bookingId, origin);
   await sendHospitalAlert(bookingId, origin, { kind: "confirmed", patientEmail });
 }
+
+/* ─────────────────── Fee of an online visit booked by staff ─────────────────── */
+
+/**
+ * Tells the hospital about the fee of a staff-booked online visit: a UPI
+ * reference to check, or a payment that came in online. Best effort.
+ */
+export async function sendVisitFeeAlert(appointmentId: string, origin: string, kind: "check-utr" | "paid-online") {
+  if (!emailReady()) return "not-set-up" as const;
+  const settings = await getSettings();
+  if (!settings.email) return "no-hospital-email" as const;
+  const visit = await db.appointment.findUnique({
+    where: { id: appointmentId },
+    select: {
+      id: true, doctorId: true, date: true, session: true, token: true, reason: true,
+      feePaise: true, feeUtr: true, feeOrderId: true, joinCode: true,
+      doctor: { select: { name: true } },
+      patient: { select: { name: true, phone: true } },
+      bills: { where: { department: "CONSULTATION" }, orderBy: { createdAt: "desc" }, take: 1, select: { financialYear: true, serial: true } },
+    },
+  });
+  if (!visit) return "skipped" as const;
+
+  const day = dbToDay(visit.date);
+  const when = timeLabel(await visitTime(visit.doctorId, day, visit.session));
+  const fee = formatMoney(visit.feePaise ?? 0);
+  const ref = visit.joinCode ? `VC-${visit.joinCode.slice(0, 6).toUpperCase()}` : "";
+  const rows: Row[] = [
+    ...(ref ? [["Reference", ref] as Row] : []),
+    ["Patient", visit.patient.name],
+    ["Mobile", visit.patient.phone],
+    ["Doctor", visit.doctor.name],
+    ["When", `${when} (${SESSION_LABELS[visit.session].toLowerCase()})`],
+    ["Token", String(visit.token)],
+    ...(visit.reason ? [["Reason", visit.reason] as Row] : []),
+    ["Fee", fee],
+    ...(kind === "check-utr" && visit.feeUtr ? [["UPI reference (UTR)", visit.feeUtr] as Row] : []),
+    ...(kind === "paid-online" && visit.feeOrderId ? [["Cashfree order", visit.feeOrderId] as Row] : []),
+    ...(kind === "paid-online" && visit.bills[0] ? [["Bill", billNumber(visit.bills[0])] as Row] : []),
+  ];
+  const visitUrl = `${origin}/appointments/${visit.id}`;
+  const [subject, heading, intro, button] = kind === "check-utr"
+    ? [
+      `Check UPI payment: ${visit.patient.name}, ${fee}, UTR ${visit.feeUtr ?? ""}`,
+      "Video call fee to check",
+      `${visit.patient.name} says they paid the ${fee} video consultation fee by UPI. Check that UTR ${visit.feeUtr ?? ""} reached the hospital's account, then confirm it on the appointment. Until then the patient cannot join the call.`,
+      "Check and confirm",
+    ]
+    : [
+      `Fee paid online: ${visit.patient.name}, ${fee}, ${formatDay(day)}`,
+      "Video call fee paid online",
+      `${visit.patient.name} paid the ${fee} video consultation fee through Cashfree. The bill is made and the patient can now join.`,
+      "Open appointment",
+    ];
+
+  const html = layout(settings.name, settings.address, `
+<h1 style="margin:0 0 8px;font-size:20px">${escape(heading)}</h1>
+<p style="margin:0 0 18px;font-size:15px;line-height:1.5">${escape(intro)}</p>
+${rowsHtml(rows)}
+${buttonHtml(visitUrl, button)}
+<p style="margin:16px 0 0;font-size:12px;color:#6b7280">Sent automatically by the hospital software.</p>`);
+  const text = [heading, "", intro, "", textOf(rows), "", `${button}: ${visitUrl}`].join("\n");
+
+  try {
+    await sendEmail({
+      to: settings.email,
+      subject,
+      html,
+      text,
+      idempotencyKey: `visit-fee-${kind}-${visit.id}${kind === "check-utr" ? `-${visit.feeUtr}` : ""}`,
+    });
+  } catch (error) {
+    console.error(`Visit fee alert (${kind}) for ${visit.id} was not sent:`, error instanceof Error ? error.message : error);
+    return "failed" as const;
+  }
+  return "sent" as const;
+}

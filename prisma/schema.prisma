@@ -203,6 +203,17 @@ model Appointment {
   joinCode      String?           @unique
   /// The Daily room, made when someone first joins.
   videoRoom     String?
+  /// Online visits booked by staff: the patient pays this fee before the join
+  /// link lets them in. Empty when no fee applies (clinic visits, online
+  /// bookings already paid on the booking page, visits made before the lock).
+  feeStatus     VisitFeeStatus?
+  feePaise      Int?
+  /// The UPI reference (UTR) the patient sent, for the desk to check.
+  feeUtr        String?           @unique
+  /// The latest Cashfree order for the fee.
+  feeOrderId    String?           @unique
+  /// Why the desk could not accept the payment, shown to the patient.
+  feeProblem    String?
   onlineBooking OnlineBooking?
   prescription  Prescription?
   labOrders     LabOrder[]
@@ -229,6 +240,10 @@ model HospitalSettings {
   /// For "pay by UPI", such as vigneshhospital@okicici.
   upiId          String?
   upiName        String?
+  /// The exact link inside the hospital's own UPI QR (upi://pay?...). Some
+  /// UPI IDs, such as Paytm QR ones, refuse payments with the amount filled
+  /// in; with this set, patients scan the same QR and type the amount.
+  upiQrLink      String?
 }
 
 enum Department {
@@ -698,6 +713,17 @@ enum OnlineBookingStatus {
   CHECKING_PAYMENT
   CONFIRMED
   CANCELLED
+}
+
+/// The consultation fee of an online visit booked by staff.
+enum VisitFeeStatus {
+  /// Not paid yet: the patient cannot join.
+  UNPAID
+  /// The patient sent a UPI reference; the desk is checking it.
+  CHECKING
+  PAID
+  /// Staff let the patient join without paying.
+  WAIVED
 }
 
 enum BookingPayBy {

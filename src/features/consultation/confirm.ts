@@ -1,39 +1,18 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
 import { after } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import type { BookingPayBy } from "@/generated/prisma/enums";
 import { bookSlot } from "@/features/appointments/book";
-import { calculateBill } from "@/features/billing/money";
-import { financialYearOf } from "@/features/billing/rules";
 import { writeAudit } from "@/lib/audit";
 import { dayToDb, dbToDay, today } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { siteUrl } from "@/lib/site";
 import { emailConfirmedBooking } from "./booking-email";
-import { SYSTEM_USERNAME } from "./rules";
+import { createFeeBill, systemUserId } from "./fee-bill";
 
 /** Stops a confirmation and undoes everything it did so far. */
 class BookingProblem extends Error {}
 
-
-/**
- * The staff account that automatic confirmations are recorded under, so bills
- * and the audit log say "Online booking" rather than naming a real person.
- * It is never active, so nobody can sign in with it.
- */
-async function systemUserId(tx: Prisma.TransactionClient) {
-  const user = await tx.user.upsert({
-    where: { username: SYSTEM_USERNAME },
-    create: {
-      username: SYSTEM_USERNAME, name: "Online booking", role: "RECEPTION",
-      passwordHash: "!", mustChangePassword: false, active: false,
-    },
-    update: {},
-    select: { id: true },
-  });
-  return user.id;
-}
 
 type ConfirmInput = { bookingId: string; payBy: BookingPayBy; staffUserId: string | null; reference?: string | null };
 
@@ -122,60 +101,15 @@ async function confirmBookingInTx(tx: Prisma.TransactionClient, input: ConfirmIn
 
   let billId: string | null = null;
   if (booking.feePaise > 0) {
-    const settings = await tx.hospitalSettings.findUnique({ where: { id: 1 } });
-    const gstEnabled = Boolean(settings?.gstEnabled);
-    const calc = calculateBill(
-      [{ quantity: 1, unitPricePaise: booking.feePaise, gstRateBp: 0 }],
-      0,
-      gstEnabled,
-    );
-    const financialYear = financialYearOf(today());
-    const { last: serial } = await tx.billCounter.upsert({
-      where: { financialYear },
-      create: { financialYear, last: 1 },
-      update: { last: { increment: 1 } },
-    });
-    const bill = await tx.bill.create({
-      data: {
-        financialYear,
-        serial,
-        requestKey: randomUUID(),
-        department: "CONSULTATION",
-        patientId,
-        appointmentId: slot.appointment.id,
-        customerName: booking.name,
-        customerPhone: booking.phone,
-        taxed: gstEnabled,
-        gstin: gstEnabled ? settings?.gstin ?? null : null,
-        subtotalPaise: calc.subtotalPaise,
-        discountPaise: 0,
-        taxPaise: calc.taxPaise,
-        totalPaise: calc.totalPaise,
-        paidPaise: calc.totalPaise,
-        madeById: recordUserId,
-        items: {
-          create: calc.items.map((item, position) => ({
-            position,
-            name: "Online consultation",
-            quantity: item.quantity,
-            unitPricePaise: item.unitPricePaise,
-            gstRateBp: item.gstRateBp,
-            discountPaise: item.discountPaise,
-            taxPaise: item.taxPaise,
-            totalPaise: item.totalPaise,
-          })),
-        },
-        payments: {
-          create: {
-            kind: "PAYMENT",
-            method: input.payBy === "GATEWAY" ? "ONLINE" : "UPI",
-            amountPaise: calc.totalPaise,
-            reference: input.reference ?? booking.upiReference ?? booking.gatewayOrderId ?? null,
-            takenById: recordUserId,
-          },
-        },
-      },
-      select: { id: true },
+    const bill = await createFeeBill(tx, {
+      patientId,
+      appointmentId: slot.appointment.id,
+      customerName: booking.name,
+      customerPhone: booking.phone,
+      feePaise: booking.feePaise,
+      method: input.payBy === "GATEWAY" ? "ONLINE" : "UPI",
+      reference: input.reference ?? booking.upiReference ?? booking.gatewayOrderId ?? null,
+      userId: recordUserId,
     });
     billId = bill.id;
   }

@@ -1,4 +1,4 @@
-import type { BookingPayBy, OnlineBookingStatus, Role } from "@/generated/prisma/enums";
+import type { BookingPayBy, OnlineBookingStatus, Role, VisitFeeStatus } from "@/generated/prisma/enums";
 
 /** Who confirms UPI payments and changes online booking settings. */
 export const DESK_ROLES: Role[] = ["ADMIN", "RECEPTION"];
@@ -51,3 +51,19 @@ export const isUpiId = (value: string) => /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-
 export type RxItem = { medicine: string; dose: string; timing: string; days: string; note: string };
 export const TIMING_OPTIONS = ["After food", "Before food", "With food", "At bedtime", "Empty stomach", "When needed"];
 export const DOSE_SUGGESTIONS = ["1-0-1", "1-1-1", "1-0-0", "0-0-1", "0-1-0", "1-1-1-1", "SOS"];
+
+/** An online visit with this fee status cannot be joined by the patient yet. */
+export const feeBlocksJoin = (status: VisitFeeStatus | null) => status === "UNPAID" || status === "CHECKING";
+
+export const FEE_LABELS: Record<VisitFeeStatus, string> = {
+  UNPAID: "Fee not paid",
+  CHECKING: "Fee to check",
+  PAID: "Fee paid",
+  WAIVED: "No fee",
+};
+export const FEE_STYLES: Record<VisitFeeStatus, string> = {
+  UNPAID: "bg-danger-soft text-danger",
+  CHECKING: "bg-wait-soft text-wait",
+  PAID: "bg-brand-soft text-brand-dark",
+  WAIVED: "bg-neutral-soft text-muted",
+};

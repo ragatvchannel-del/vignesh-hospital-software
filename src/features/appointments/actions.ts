@@ -36,9 +36,16 @@ export async function bookAppointment(_: ActionState, form: FormData): Promise<A
   const online = form.get("online") === "yes";
   const arrived = !online && date === today() && form.get("arrived") === "yes";
 
-  const result = await db.$transaction((tx) =>
-    bookSlot(tx, { patientId, doctorId, date, session, reason: reason || null, mode: online ? "ONLINE" : "CLINIC", arrived, userId: user.id }),
-  );
+  const result = await db.$transaction(async (tx) => {
+    const booked = await bookSlot(tx, { patientId, doctorId, date, session, reason: reason || null, mode: online ? "ONLINE" : "CLINIC", arrived, userId: user.id });
+    if ("error" in booked || !online) return booked;
+    // The patient pays the online consultation fee on the join page before they can join.
+    const settings = await tx.hospitalSettings.findUnique({ where: { id: 1 }, select: { onlineFeePaise: true } });
+    if (settings && settings.onlineFeePaise > 0) {
+      await tx.appointment.update({ where: { id: booked.appointment.id }, data: { feeStatus: "UNPAID", feePaise: settings.onlineFeePaise } });
+    }
+    return booked;
+  });
   if ("error" in result) return { error: result.error, values };
   // An online visit opens on its own page, where the join link is sent.
   redirect(online ? `/appointments/${result.appointment.id}?booked=online` : `/appointments?date=${date}`);
