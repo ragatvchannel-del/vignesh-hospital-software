@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { after } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import type { BookingPayBy } from "@/generated/prisma/enums";
 import { bookSlot } from "@/features/appointments/book";
@@ -8,6 +9,8 @@ import { financialYearOf } from "@/features/billing/rules";
 import { writeAudit } from "@/lib/audit";
 import { dayToDb, dbToDay, today } from "@/lib/dates";
 import { db } from "@/lib/db";
+import { siteUrl } from "@/lib/site";
+import { emailConfirmedBooking } from "./booking-email";
 import { SYSTEM_USERNAME } from "./rules";
 
 /** Stops a confirmation and undoes everything it did so far. */
@@ -34,10 +37,19 @@ async function systemUserId(tx: Prisma.TransactionClient) {
 
 type ConfirmInput = { bookingId: string; payBy: BookingPayBy; staffUserId: string | null; reference?: string | null };
 
-/** Confirms a booking in its own transaction; a problem leaves nothing half-done. */
+/**
+ * Confirms a booking in its own transaction; a problem leaves nothing half-done.
+ * Then emails the patient the video call link (if they gave an email) and tells the hospital.
+ */
 export async function confirmBooking(input: ConfirmInput) {
   try {
-    return await db.$transaction((tx) => confirmBookingInTx(tx, input));
+    const result = await db.$transaction((tx) => confirmBookingInTx(tx, input));
+    if (!("error" in result) && !result.alreadyConfirmed) {
+      // Read the address now: request data is not available inside after() on a page.
+      const origin = await siteUrl();
+      after(() => emailConfirmedBooking(input.bookingId, origin));
+    }
+    return result;
   } catch (error) {
     if (error instanceof BookingProblem) return { error: error.message } as const;
     throw error;

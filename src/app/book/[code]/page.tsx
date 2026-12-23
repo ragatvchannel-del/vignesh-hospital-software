@@ -17,6 +17,7 @@ import { PublicFooter } from "@/features/legal/parts";
 import { visitDetailsByJoinCode } from "@/features/consultation/save-link";
 import { SaveLinkCard } from "@/features/consultation/save-link-parts";
 import { siteUrl } from "@/lib/site";
+import { emailReady } from "@/lib/email";
 
 export const metadata: Metadata = { title: "Your online booking" };
 
@@ -111,6 +112,12 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
               <Link href={`/join/${booking.appointment.joinCode}`} className="button w-full">
                 <Video size={16} aria-hidden />Open video call page
               </Link>
+              {booking.email && (booking.emailSentAt || emailReady()) && (
+                <p className="text-sm text-muted">
+                  {booking.emailSentAt ? "We have emailed" : "We are emailing"} these details to <strong className="text-ink">{booking.email}</strong>.
+                  If it is not in your inbox, look in Spam or Promotions.
+                </p>
+              )}
               {saved && <SaveLinkCard visit={saved.details} calendarHref={`/join/${joinCode}/calendar`} reference={ref} />}
               {booking.appointment.prescription && (
                 <Link href={`/rx/${booking.appointment.prescription.code}`} className="button-quiet w-full">

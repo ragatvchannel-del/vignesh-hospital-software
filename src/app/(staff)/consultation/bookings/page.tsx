@@ -120,7 +120,7 @@ export default async function OnlineBookingsPage({ searchParams }: Props) {
                       </span>
                     </div>
                     <p className="text-sm text-muted">
-                      {booking.phone} · {booking.doctor.name} · {formatDay(day)}, {SESSION_LABELS[booking.session].toLowerCase()}
+                      {booking.phone}{booking.email && <> · {booking.email}{booking.emailSentAt ? " (link emailed)" : ""}</>} · {booking.doctor.name} · {formatDay(day)}, {SESSION_LABELS[booking.session].toLowerCase()}
                     </p>
                     <p className="text-sm">
                       Fee: <strong>{booking.feePaise === 0 ? "Free" : formatMoney(booking.feePaise)}</strong>

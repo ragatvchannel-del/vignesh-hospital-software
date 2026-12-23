@@ -69,6 +69,11 @@ export function PublicBookingForm({ doctorId, date, sessions, feeLabel }: Bookin
           Age (years)
           <input name="age" type="number" min={0} max={120} className="field" defaultValue={values.age} required />
         </label>
+        <label className="label sm:col-span-2">
+          Email (optional)
+          <input name="email" type="email" className="field" autoComplete="email" inputMode="email" defaultValue={values.email} maxLength={200} placeholder="you@example.com" />
+          <span className="text-xs font-normal text-muted">We will email you the video call link once the booking is confirmed.</span>
+        </label>
       </div>
 
       <label className="label">

@@ -64,7 +64,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
       <label className="label">Hospital name<input name="name" className="field" maxLength={100} defaultValue={settings.name} required /></label>
       <label className="label">Address<textarea name="address" rows={3} className="field" maxLength={300} defaultValue={settings.address ?? ""} /></label>
       <label className="label">Phone<input name="phone" className="field" maxLength={50} defaultValue={settings.phone ?? ""} /></label>
-      <label className="label">Email (optional)<input name="email" type="email" className="field" maxLength={100} defaultValue={settings.email ?? ""} placeholder="e.g. care@vigneshhospitals.com" /></label>
+      <label className="label">Email (optional)<input name="email" type="email" className="field" maxLength={100} defaultValue={settings.email ?? ""} placeholder="e.g. care@vigneshhospitals.com" /><span className="text-xs font-normal text-muted">New online bookings and UPI payments to check are emailed here.</span></label>
       <p className="-mt-3 text-sm text-muted">The address, phone and email also appear on the public Contact and policy pages.</p>
       <fieldset className="space-y-4 rounded-md border border-line p-4">
         <legend className="px-1 font-medium">GST</legend>

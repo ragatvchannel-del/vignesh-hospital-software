@@ -1,5 +1,8 @@
 import "server-only";
+import { after } from "next/server";
 import { db } from "@/lib/db";
+import { siteUrl } from "@/lib/site";
+import { sendHospitalAlert } from "./booking-email";
 import { gatewayReady, getOrder } from "./cashfree";
 import { confirmBooking } from "./confirm";
 
@@ -34,12 +37,17 @@ export async function settleGatewayPayment(bookingId: string): Promise<Settled> 
   if (!("error" in result)) return "PAID";
 
   // Money was taken but the visit could not be booked (for example the session filled up).
-  await db.onlineBooking.updateMany({
+  const marked = await db.onlineBooking.updateMany({
     where: { id: booking.id, status: { in: ["AWAITING_PAYMENT", "CHECKING_PAYMENT"] } },
     data: {
       status: "CHECKING_PAYMENT", payBy: "GATEWAY",
       problem: `Payment received. ${result.error} The hospital will call you to fix a time.`,
     },
   });
+  // Tell the hospital the first time only.
+  if (marked.count > 0 && !booking.problem) {
+    const origin = await siteUrl();
+    after(() => sendHospitalAlert(booking.id, origin, { kind: "paid-needs-desk" }));
+  }
   return "PAID_NEEDS_DESK";
 }

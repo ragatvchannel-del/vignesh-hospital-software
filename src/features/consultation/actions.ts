@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { secretCode } from "@/features/appointments/book";
@@ -12,9 +13,11 @@ import { tenDigits } from "@/features/crm/rules";
 import { writeAudit } from "@/lib/audit";
 import { addDays, dayToDb, dbToDay, isDay, today } from "@/lib/dates";
 import { db } from "@/lib/db";
+import { isEmail } from "@/lib/email";
 import { requireModule, requireSignedIn } from "@/lib/session";
 import { siteUrl } from "@/lib/site";
 import { createOrder, gatewayMode, gatewayReady } from "./cashfree";
+import { sendHospitalAlert } from "./booking-email";
 import { confirmBooking } from "./confirm";
 import { settleGatewayPayment } from "./gateway";
 import { ensureRoom, joinUrl, videoReady } from "./daily";
@@ -108,6 +111,8 @@ const publicBookingSchema = z.object({
   gender: z.enum(["MALE", "FEMALE", "OTHER"], "Choose a gender."),
   age: z.coerce.number("Enter the age.").int("Enter a whole number for age.").min(0, "Enter a valid age.").max(120, "Enter a valid age."),
   reason: text(200),
+  email: z.string().trim().toLowerCase().max(200, "Keep the email under 200 characters.")
+    .refine((value) => !value || isEmail(value), "Enter a valid email address, or leave it empty."),
 });
 
 export async function createOnlineBooking(_: ConsultState, form: FormData): Promise<ConsultState> {
@@ -115,7 +120,7 @@ export async function createOnlineBooking(_: ConsultState, form: FormData): Prom
   if (!settings.onlineEnabled) return { error: "Online booking is currently closed." };
 
   const raw = Object.fromEntries(form) as Record<string, string>;
-  const parsed = publicBookingSchema.safeParse({ reason: "", ...raw });
+  const parsed = publicBookingSchema.safeParse({ reason: "", email: "", ...raw });
   if (!parsed.success) return { error: parsed.error.issues[0].message, values: raw };
   const data = parsed.data;
 
@@ -153,6 +158,7 @@ export async function createOnlineBooking(_: ConsultState, form: FormData): Prom
       gender: data.gender,
       age: data.age,
       reason: data.reason || null,
+      email: data.email || null,
       doctorId: data.doctorId,
       date: dayToDb(data.date),
       session: data.session,
@@ -197,6 +203,11 @@ export async function submitUpiReference(_: ConsultState, form: FormData): Promi
     where: { id: booking.id },
     data: { status: "CHECKING_PAYMENT", payBy: "UPI", upiReference: ref, problem: null },
   });
+  // Tell the hospital there is a payment to check, unless this same UTR was already sent.
+  if (booking.upiReference !== ref) {
+    const origin = await siteUrl();
+    after(() => sendHospitalAlert(booking.id, origin, { kind: "check-utr" }));
+  }
   revalidatePath(`/book/${code}`);
   revalidatePath("/consultation", "layout");
   return { success: "Submitted. The hospital desk will verify your payment and confirm your slot shortly." };

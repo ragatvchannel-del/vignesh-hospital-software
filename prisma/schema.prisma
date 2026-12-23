@@ -714,6 +714,10 @@ model OnlineBooking {
   code           String              @unique
   name           String
   phone          String
+  /// Optional; the confirmation with the video call link is emailed here.
+  email          String?
+  /// When that email went out, so it is sent once.
+  emailSentAt    DateTime?           @db.Timestamptz(3)
   gender         Gender
   age            Int
   reason         String?

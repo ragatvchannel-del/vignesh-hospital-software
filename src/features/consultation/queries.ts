@@ -77,7 +77,7 @@ export async function prescriptionFor(appointmentId: string) {
 const bookingRow = {
   id: true, code: true, name: true, phone: true, gender: true, age: true, reason: true,
   date: true, session: true, feePaise: true, status: true, payBy: true, upiReference: true, gatewayOrderId: true,
-  problem: true, createdAt: true, appointmentId: true, billId: true,
+  problem: true, createdAt: true, appointmentId: true, billId: true, email: true, emailSentAt: true,
   doctor: { select: { id: true, name: true } },
   appointment: { select: { id: true, token: true, status: true } },
 } satisfies Prisma.OnlineBookingSelect;
