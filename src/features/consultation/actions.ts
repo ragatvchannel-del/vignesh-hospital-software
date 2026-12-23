@@ -22,7 +22,7 @@ import { confirmBooking } from "./confirm";
 import { settleGatewayPayment } from "./gateway";
 import { ensureRoom, joinUrl, videoReady } from "./daily";
 import {
-  BOOK_DAYS_AHEAD, DESK_ROLES, feeBlocksJoin, isUpiId, isUtr, MAX_UNPAID_PER_PHONE, SETTINGS_ROLES, UNPAID_HOURS,
+  BOOK_DAYS_AHEAD, DESK_ROLES, feeBlocksJoin, isUpiId, upiIdOfLink, isUtr, MAX_UNPAID_PER_PHONE, SETTINGS_ROLES, UNPAID_HOURS,
   type RxItem,
 } from "./rules";
 
@@ -354,16 +354,20 @@ export async function saveOnlineSettings(_: ConsultState, form: FormData): Promi
   const upiId = text(120).parse(String(form.get("upiId") ?? ""));
   if (upiId && !isUpiId(upiId)) return { error: "Enter a valid UPI ID, such as vigneshhospital@okicici." };
   const upiName = text(100).parse(String(form.get("upiName") ?? ""));
+  const upiQrLink = String(form.get("upiQrLink") ?? "").trim();
+  if (upiQrLink && (upiQrLink.length > 500 || !upiIdOfLink(upiQrLink))) {
+    return { error: "The QR link must start with upi://pay?pa= followed by a valid UPI ID. Copy it exactly from your QR." };
+  }
 
   await db.$transaction(async (tx) => {
     await tx.hospitalSettings.upsert({
       where: { id: 1 },
-      create: { id: 1, onlineEnabled, onlineFeePaise: feePaise, upiId: upiId || null, upiName: upiName || null },
-      update: { onlineEnabled, onlineFeePaise: feePaise, upiId: upiId || null, upiName: upiName || null },
+      create: { id: 1, onlineEnabled, onlineFeePaise: feePaise, upiId: upiId || null, upiName: upiName || null, upiQrLink: upiQrLink || null },
+      update: { onlineEnabled, onlineFeePaise: feePaise, upiId: upiId || null, upiName: upiName || null, upiQrLink: upiQrLink || null },
     });
     await writeAudit(tx, {
       userId: user.id, action: "settings.online", entity: "HospitalSettings", entityId: "1",
-      details: { onlineEnabled, onlineFeePaise: feePaise, upiId: upiId || null, upiName: upiName || null },
+      details: { onlineEnabled, onlineFeePaise: feePaise, upiId: upiId || null, upiName: upiName || null, upiQrLink: upiQrLink || null },
     });
   });
   revalidatePath("/consultation", "layout");

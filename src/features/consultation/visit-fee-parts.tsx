@@ -32,7 +32,7 @@ export function VisitFeeDesk({ appointmentId, status, feeLabel, utr, hasOnlinePa
         <div className="space-y-2 rounded-md border border-line p-3">
           <p className="text-sm">
             The patient says they paid {feeLabel} by UPI. Reference (UTR): <strong className="font-mono">{utr}</strong>.
-            Check it reached the hospital&apos;s account.
+            Check that the full {feeLabel} reached the hospital&apos;s account.
           </p>
           <form action={confirmAction}>
             {id}

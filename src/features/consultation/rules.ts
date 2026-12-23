@@ -45,6 +45,33 @@ export function upiLink({ upiId, upiName, paise, note }: { upiId: string; upiNam
   return `upi://pay?${query.toString()}`;
 }
 
+/** The UPI ID inside a "upi://pay?pa=..." link, or null when it is not one. */
+export function upiIdOfLink(link: string) {
+  if (!/^upi:\/\/pay\?/i.test(link)) return null;
+  const pa = new URLSearchParams(link.slice(link.indexOf("?") + 1)).get("pa");
+  return pa && isUpiId(pa) ? pa : null;
+}
+
+type UpiSettings = { name: string; upiId: string | null; upiName: string | null; upiQrLink: string | null };
+
+/**
+ * How a patient pays the hospital by UPI. With the hospital's own QR link
+ * set, the QR is that exact link and the patient types the amount; otherwise
+ * the amount and reference are filled in for them. Null when no UPI is set.
+ */
+export function upiPayment(settings: UpiSettings, paise: number, note: string) {
+  if (settings.upiQrLink) {
+    const upiId = upiIdOfLink(settings.upiQrLink);
+    if (upiId) return { href: settings.upiQrLink, upiId, typeAmount: true };
+  }
+  if (!settings.upiId) return null;
+  return {
+    href: upiLink({ upiId: settings.upiId, upiName: settings.upiName || settings.name, paise, note }),
+    upiId: settings.upiId,
+    typeAmount: false,
+  };
+}
+
 /** "kumar@okaxis": a name, @, then the bank handle. */
 export const isUpiId = (value: string) => /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$/.test(value);
 

@@ -11,6 +11,7 @@ type Props = {
     onlineFeePaise: number;
     upiId: string | null;
     upiName: string | null;
+    upiQrLink: string | null;
   };
 };
 
@@ -64,6 +65,23 @@ export function OnlineSettingsForm({ settings }: Props) {
           placeholder="Vignesh Hospital"
           autoComplete="off"
         />
+      </label>
+
+      <label className="label">
+        Exact link from your UPI QR (optional)
+        <input
+          name="upiQrLink"
+          className="field font-mono text-sm"
+          defaultValue={settings.upiQrLink ?? ""}
+          placeholder="upi://pay?pa=paytmqr...@ptys&pn=Paytm&tn=Verified%20Paytm%20Account"
+          autoComplete="off"
+          maxLength={500}
+        />
+        <span className="text-xs font-normal text-muted">
+          Fill this if UPI apps refuse payments to your UPI ID with &quot;UPI ID not available&quot; (common with Paytm QR IDs).
+          Patients then scan the same QR as your counter stand and type the fee themselves, so check the amount when you confirm a UTR.
+          Leave empty to fill the amount in for them.
+        </span>
       </label>
 
       <FormMessage error={state?.error} success={state?.success} />

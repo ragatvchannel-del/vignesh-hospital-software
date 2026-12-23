@@ -215,7 +215,7 @@ export async function sendHospitalAlert(bookingId: string, origin: string, alert
   } else if (alert.kind === "check-utr") {
     subject = `Check UPI payment: ${booking.name}, ${fee}, UTR ${booking.upiReference ?? ""}`;
     heading = "Payment to check";
-    intro = `${booking.name} says they paid ${fee} by UPI. Check that UTR ${booking.upiReference ?? ""} reached the hospital's account, then confirm the booking. Until then the patient cannot join.`;
+    intro = `${booking.name} says they paid ${fee} by UPI. Check that UTR ${booking.upiReference ?? ""} for the full ${fee} reached the hospital's account, then confirm the booking. Until then the patient cannot join.`;
     button = [deskUrl, "Check and confirm"];
   } else {
     subject = `Paid but not booked: ${booking.name}, ${fee}`;
@@ -302,7 +302,7 @@ export async function sendVisitFeeAlert(appointmentId: string, origin: string, k
     ? [
       `Check UPI payment: ${visit.patient.name}, ${fee}, UTR ${visit.feeUtr ?? ""}`,
       "Video call fee to check",
-      `${visit.patient.name} says they paid the ${fee} video consultation fee by UPI. Check that UTR ${visit.feeUtr ?? ""} reached the hospital's account, then confirm it on the appointment. Until then the patient cannot join the call.`,
+      `${visit.patient.name} says they paid the ${fee} video consultation fee by UPI. Check that UTR ${visit.feeUtr ?? ""} for the full ${fee} reached the hospital's account, then confirm it on the appointment. Until then the patient cannot join the call.`,
       "Check and confirm",
     ]
     : [

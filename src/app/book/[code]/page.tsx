@@ -2,7 +2,6 @@ import { CalendarDays, CheckCircle2, FileText, Video } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import QRCode from "qrcode";
 import { Mark } from "@/components/mark";
 import { SESSION_LABELS } from "@/features/appointments/status";
 import { formatMoney } from "@/features/billing/money";
@@ -11,7 +10,8 @@ import { FreeConfirmButton, GatewayPayButton, UpiReferenceForm } from "@/feature
 import { gatewayReady } from "@/features/consultation/cashfree";
 import { settleGatewayPayment } from "@/features/consultation/gateway";
 import { bookingByCode } from "@/features/consultation/queries";
-import { bookingRef, STATUS_LABELS, STATUS_STYLES, upiLink } from "@/features/consultation/rules";
+import { bookingRef, STATUS_LABELS, STATUS_STYLES, upiPayment } from "@/features/consultation/rules";
+import { UpiPayBox } from "@/features/consultation/upi-pay-box";
 import { dbToDay, formatDay } from "@/lib/dates";
 import { PublicFooter } from "@/features/legal/parts";
 import { visitDetailsByJoinCode } from "@/features/consultation/save-link";
@@ -46,17 +46,7 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
   const day = dbToDay(booking.date);
   const feeLabel = booking.feePaise === 0 ? "Free" : formatMoney(booking.feePaise);
 
-  let qrDataUrl: string | null = null;
-  let payHref: string | null = null;
-  if (booking.status === "AWAITING_PAYMENT" && booking.feePaise > 0 && settings.upiId) {
-    payHref = upiLink({
-      upiId: settings.upiId,
-      upiName: settings.upiName || settings.name,
-      paise: booking.feePaise,
-      note: ref,
-    });
-    qrDataUrl = await QRCode.toDataURL(payHref, { width: 220, margin: 1 });
-  }
+  const upi = booking.status === "AWAITING_PAYMENT" && booking.feePaise > 0 ? upiPayment(settings, booking.feePaise, ref) : null;
 
   return (
     <div className="min-h-dvh bg-canvas px-4 py-8 sm:py-12">
@@ -146,27 +136,17 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
               )}
               {gatewayReady() && <GatewayPayButton code={booking.code} amountLabel={feeLabel} />}
 
-              {qrDataUrl && payHref && (
-                <div className="space-y-4 rounded-md border border-line p-4">
-                  <div className="text-center">
-                    <p className="font-medium">Pay {feeLabel} by UPI</p>
-                    <p className="text-xs text-muted">Scan the QR code or tap below to open your UPI app</p>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={qrDataUrl} alt={`UPI QR code to pay ${feeLabel}`} width={220} height={220} className="mx-auto my-3 rounded border border-line bg-white p-1" />
-                    <p className="text-xs text-muted">UPI ID: <strong>{settings.upiId}</strong></p>
-                    <a href={payHref} className="button-quiet mt-3 w-full">Open UPI app</a>
-                  </div>
-                  <div className="border-t border-line pt-4">
-                    <UpiReferenceForm code={booking.code} />
-                  </div>
-                </div>
+              {upi && (
+                <UpiPayBox payment={upi} amountLabel={feeLabel}>
+                  <UpiReferenceForm code={booking.code} />
+                </UpiPayBox>
               )}
 
               <p className="text-center text-xs text-muted">
                 Payments follow our <Link href="/refund-policy" className="link">Refund &amp; Cancellation Policy</Link>.
               </p>
 
-              {!gatewayReady() && !qrDataUrl && (
+              {!gatewayReady() && !upi && (
                 <p className="rounded-md bg-wait-soft px-4 py-3 text-sm text-wait">
                   Online payment is not set up yet.
                   {settings.phone && ` Please call ${settings.phone} to confirm booking ${ref}.`}
