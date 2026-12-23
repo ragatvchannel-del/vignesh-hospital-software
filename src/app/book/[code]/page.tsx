@@ -14,6 +14,9 @@ import { bookingByCode } from "@/features/consultation/queries";
 import { bookingRef, STATUS_LABELS, STATUS_STYLES, upiLink } from "@/features/consultation/rules";
 import { dbToDay, formatDay } from "@/lib/dates";
 import { PublicFooter } from "@/features/legal/parts";
+import { visitDetailsByJoinCode } from "@/features/consultation/save-link";
+import { SaveLinkCard } from "@/features/consultation/save-link-parts";
+import { siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Your online booking" };
 
@@ -35,6 +38,8 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
     if (settled !== "UNKNOWN") booking = (await bookingByCode(code)) ?? booking;
   }
   const backFromGateway = query.paid === "1" && booking.status === "AWAITING_PAYMENT";
+  const joinCode = booking.status === "CONFIRMED" ? booking.appointment?.joinCode ?? null : null;
+  const saved = joinCode ? await visitDetailsByJoinCode(joinCode, await siteUrl(), settings.name) : null;
 
   const ref = bookingRef(booking.code);
   const day = dbToDay(booking.date);
@@ -106,6 +111,7 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
               <Link href={`/join/${booking.appointment.joinCode}`} className="button w-full">
                 <Video size={16} aria-hidden />Open video call page
               </Link>
+              {saved && <SaveLinkCard visit={saved.details} calendarHref={`/join/${joinCode}/calendar`} reference={ref} />}
               {booking.appointment.prescription && (
                 <Link href={`/rx/${booking.appointment.prescription.code}`} className="button-quiet w-full">
                   <FileText size={16} aria-hidden />View prescription

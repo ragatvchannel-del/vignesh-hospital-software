@@ -11,6 +11,9 @@ import { visitByJoinCode } from "@/features/consultation/queries";
 import { PatientJoinButton } from "@/features/consultation/video-button";
 import { dbToDay, formatDay } from "@/lib/dates";
 import { PublicFooter } from "@/features/legal/parts";
+import { visitDetailsByJoinCode, visitRef } from "@/features/consultation/save-link";
+import { SaveLinkCard } from "@/features/consultation/save-link-parts";
+import { siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Video consultation" };
 
@@ -22,6 +25,8 @@ export default async function JoinCallPage({ params }: { params: Promise<{ code:
   const day = dbToDay(visit.date);
   const cancelled = visit.status === "CANCELLED";
   const ready = videoReady();
+  // Until the visit is over, help the patient keep this link for their time.
+  const saved = cancelled || visit.status === "DONE" || visit.status === "NO_SHOW" ? null : await visitDetailsByJoinCode(code, await siteUrl(), settings.name);
 
   return (
     <div className="min-h-dvh bg-canvas px-4 py-10">
@@ -38,7 +43,7 @@ export default async function JoinCallPage({ params }: { params: Promise<{ code:
           <div className="flex items-start justify-between gap-3">
             <div>
               <h1 className="text-xl font-semibold">Hello, {visit.patient.name}</h1>
-              <p className="mt-1 text-sm text-muted">Token {visit.token}</p>
+              <p className="mt-1 text-sm text-muted">Token {visit.token} · Reference {visitRef(code)}</p>
             </div>
             <StatusBadge status={visit.status} />
           </div>
@@ -82,6 +87,8 @@ export default async function JoinCallPage({ params }: { params: Promise<{ code:
               {settings.phone && ` Please call ${settings.phone}.`}
             </p>
           )}
+
+          {saved && <SaveLinkCard visit={saved.details} calendarHref={`/join/${code}/calendar`} reference={visitRef(code)} />}
 
           {visit.prescription && (
             <div className="border-t border-line pt-4">

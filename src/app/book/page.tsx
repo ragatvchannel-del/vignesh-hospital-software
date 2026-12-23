@@ -103,6 +103,8 @@ export default async function PublicBookPage({ searchParams }: Props) {
         </section>
 
         <p className="text-center text-sm text-muted">
+          Already booked? <Link href="/book/find" className="link">Find my booking</Link>
+          <span aria-hidden> · </span>
           Staff member? <Link href="/login" className="link">Sign in</Link>
         </p>
         <PublicFooter className="pt-2" />
