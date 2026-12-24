@@ -75,3 +75,46 @@
     @apply size-4 shrink-0 accent-brand;
   }
 }
+
+/* Sidebar icons: a small movement when the pointer is on a section. */
+@keyframes nav-wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-14deg); }
+  75% { transform: rotate(14deg); }
+}
+@keyframes nav-hop {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-4px); }
+}
+@keyframes nav-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes nav-slide {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(3px); }
+}
+@layer components {
+  .nav-pop, .nav-tilt, .nav-wiggle, .nav-hop, .nav-spin, .nav-slide {
+    transition: transform 200ms ease-out;
+  }
+  .group:hover .nav-pop { transform: scale(1.2); }
+  .group:hover .nav-tilt { transform: rotate(-12deg) scale(1.1); }
+  .group:hover .nav-wiggle { animation: nav-wiggle 450ms ease-in-out; }
+  .group:hover .nav-hop { animation: nav-hop 400ms ease-out; }
+  .group:hover .nav-spin { animation: nav-spin 600ms ease-in-out; }
+  .group:hover .nav-slide { animation: nav-slide 500ms ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .group:hover :is(.nav-pop, .nav-tilt, .nav-wiggle, .nav-hop, .nav-spin, .nav-slide) {
+    animation: none;
+    transform: none;
+  }
+}
+
+/* Sideways scrolling without a visible scrollbar (phone section bar). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

@@ -1,14 +1,18 @@
 "use client";
 
 import {
-  CalendarDays, Clock, FlaskConical, LayoutDashboard, Menu, MessagesSquare, Package, Receipt, UserCog, Users, Video, X,
+  CalendarDays, Clock, FlaskConical, LayoutDashboard, LogOut, MessagesSquare, Package, PanelLeftClose,
+  PanelLeftOpen, Receipt, UserCog, UserRound, Users, Video,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Mark } from "@/components/mark";
 import type { ModuleKey } from "@/config/modules";
+
+/** Remembered in this cookie (read in the staff layout) so the bar is drawn at the right width and nothing jumps. */
+const NAV_COOKIE = "nav";
 
 const ICONS: Record<ModuleKey, LucideIcon> = {
   dashboard: LayoutDashboard,
@@ -23,53 +27,235 @@ const ICONS: Record<ModuleKey, LucideIcon> = {
   staff: UserCog,
 };
 
-type Props = {
-  items: { key: ModuleKey; href: string; label: string }[];
-  children: React.ReactNode;
+/** Each icon gets its own small movement on hover (see globals.css). */
+const MOTION: Record<ModuleKey, string> = {
+  dashboard: "nav-pop",
+  patients: "nav-hop",
+  appointments: "nav-wiggle",
+  billing: "nav-tilt",
+  stock: "nav-hop",
+  attendance: "nav-spin",
+  lab: "nav-wiggle",
+  crm: "nav-pop",
+  consultation: "nav-tilt",
+  staff: "nav-spin",
 };
 
-export function StaffNav({ items, children }: Props) {
+type Props = {
+  items: { key: ModuleKey; href: string; label: string }[];
+  user: { name: string; role: string };
+  initialCollapsed: boolean;
+  signOut: () => Promise<void>;
+};
+
+/** Name shown beside an icon-only control while the sidebar is narrow. */
+function Tip({ show, children }: { show: boolean; children: React.ReactNode }) {
+  if (!show) return null;
+  return (
+    <span
+      role="tooltip"
+      className="pointer-events-none absolute top-1/2 left-full z-50 ml-3 -translate-y-1/2 -translate-x-1 rounded-md bg-ink px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-white opacity-0 shadow-lg transition duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+    >
+      <span aria-hidden className="absolute top-1/2 -left-1 size-2 -translate-y-1/2 rotate-45 bg-ink" />
+      {children}
+    </span>
+  );
+}
+
+export function StaffNav({ items, user, initialCollapsed, signOut }: Props) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(initialCollapsed);
+  const phoneBar = useRef<HTMLDivElement>(null);
+
+  const toggle = useCallback(() => {
+    setCollapsed((was) => {
+      const next = !was;
+      document.cookie = `${NAV_COOKIE}=${next ? "collapsed" : "open"}; path=/; max-age=31536000; samesite=lax`;
+      return next;
+    });
+  }, []);
+
+  // Ctrl+B (Cmd+B on a Mac) opens and closes the sidebar, as in many apps.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "b" && !event.altKey && !event.shiftKey) {
+        event.preventDefault();
+        toggle();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggle]);
+
+  // Phone bar: bring the open section into view, as the bar scrolls sideways when there are many sections.
+  useEffect(() => {
+    const bar = phoneBar.current;
+    const current = bar?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!bar || !current) return;
+    bar.scrollTo({ left: current.offsetLeft - (bar.clientWidth - current.offsetWidth) / 2, behavior: "smooth" });
+  }, [pathname]);
+
+  function openFromEmptySpace(event: React.MouseEvent) {
+    if ((event.target as HTMLElement).closest("a, button, form")) return;
+    toggle();
+  }
+
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const initial = user.name.trim().charAt(0).toUpperCase();
+  const width = collapsed ? "md:w-[4.5rem]" : "md:w-64 md:overflow-x-clip";
 
   return (
-    <div className="bg-pine text-pine-text md:sticky md:top-0 md:flex md:h-dvh md:flex-col print:hidden">
-      <div className="flex h-16 items-center justify-between px-5">
-        <Link href="/dashboard" className="flex items-center gap-3 text-lg font-semibold text-white focus-visible:outline-white"><Mark />Vignesh Hospital</Link>
-        <button
-          type="button"
-          className="-mr-2 flex size-11 items-center justify-center text-white md:hidden"
-          aria-expanded={open}
-          aria-controls="staff-menu"
-          aria-label={open ? "Close menu" : "Open menu"}
-          onClick={() => setOpen(!open)}
+    <>
+      {/* Phone: a slim top bar with the hospital name, account and sign out. */}
+      <header className="flex h-14 items-center justify-between gap-2 bg-pine px-4 text-pine-text md:hidden print:hidden">
+        <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5 font-semibold text-white focus-visible:outline-white">
+          <Mark />
+          <span className="truncate">Vignesh Hospital</span>
+        </Link>
+        <div className="flex shrink-0 items-center">
+          <Link
+            href="/account"
+            aria-label={`My account, ${user.name}`}
+            className="flex size-11 items-center justify-center rounded-full focus-visible:outline-white"
+          >
+            <span className="flex size-8 items-center justify-center rounded-full bg-pine-light text-sm font-semibold text-white">
+              {initial || <UserRound size={16} aria-hidden />}
+            </span>
+          </Link>
+          <form action={signOut}>
+            <button type="submit" aria-label="Sign out" className="-mr-2 flex size-11 items-center justify-center rounded-md text-white focus-visible:outline-white">
+              <LogOut size={19} aria-hidden />
+            </button>
+          </form>
+        </div>
+      </header>
+
+      {/* Phone: every section along the bottom, one tap away. */}
+      {items.length > 0 && (
+        <nav
+          aria-label="Main"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-pine-light bg-pine pb-[env(safe-area-inset-bottom)] text-pine-text shadow-[0_-4px_16px_rgb(0_0_0/0.12)] md:hidden print:hidden"
         >
-          {open ? <X aria-hidden /> : <Menu aria-hidden />}
-        </button>
-      </div>
-      <div id="staff-menu" className={`${open ? "flex" : "hidden"} min-h-0 flex-1 flex-col md:flex`}>
-        <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 pb-3">
+          <div ref={phoneBar} className="no-scrollbar flex items-center gap-1 overflow-x-auto px-2 py-2">
+            {items.map(({ key, href, label }) => {
+              const Icon = ICONS[key];
+              const active = isActive(href);
+              return (
+                <Link
+                  key={key}
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  aria-label={active ? undefined : label}
+                  className={`group flex h-11 shrink-0 items-center justify-center gap-2 rounded-full transition-colors focus-visible:outline-white ${
+                    active ? "bg-white px-4 font-medium text-pine" : "min-w-11 flex-1 active:bg-pine-light active:text-white"
+                  }`}
+                >
+                  <Icon size={20} aria-hidden className={`shrink-0 ${MOTION[key]}`} />
+                  {active && <span className="text-sm whitespace-nowrap">{label}</span>}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
+
+      {/* Tablet and computer: the sidebar, wide or narrow. When narrow, a click on any empty part opens it
+          (a mouse shortcut; the logo button does the same for keyboards). */}
+      <div
+        onClick={collapsed ? openFromEmptySpace : undefined}
+        className={`hidden bg-pine text-pine-text transition-[width] duration-200 ease-out md:sticky md:top-0 md:z-30 md:flex md:h-dvh md:flex-col print:hidden ${width} ${collapsed ? "cursor-ew-resize" : ""}`}
+      >
+        <div className={`flex h-16 shrink-0 items-center gap-2 ${collapsed ? "justify-center" : "justify-between pr-3 pl-5"}`}>
+          {collapsed ? (
+            // The logo turns into the open icon on hover.
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label="Open sidebar"
+              aria-expanded={false}
+              className="group relative flex size-10 items-center justify-center rounded-md text-white hover:bg-pine-light focus-visible:outline-white"
+            >
+              <span className="transition duration-150 group-hover:scale-75 group-hover:opacity-0 group-focus-visible:opacity-0"><Mark /></span>
+              <PanelLeftOpen size={20} aria-hidden className="absolute scale-75 opacity-0 transition duration-150 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100" />
+              <Tip show>Open sidebar <kbd className="ml-1 font-sans text-white/60">Ctrl B</kbd></Tip>
+            </button>
+          ) : (
+            <>
+              <Link href="/dashboard" className="flex min-w-0 items-center gap-3 text-lg font-semibold whitespace-nowrap text-white focus-visible:outline-white"><Mark />Vignesh Hospital</Link>
+              <button
+                type="button"
+                onClick={toggle}
+                aria-label="Close sidebar"
+                aria-expanded
+                title="Close sidebar (Ctrl B)"
+                className="flex size-9 shrink-0 items-center justify-center rounded-md text-pine-text transition-colors hover:bg-pine-light hover:text-white focus-visible:outline-white"
+              >
+                <PanelLeftClose size={20} aria-hidden />
+              </button>
+            </>
+          )}
+        </div>
+        <nav aria-label="Sidebar" className={`min-h-0 flex-1 px-3 pb-3 ${collapsed ? "overflow-visible" : "overflow-y-auto"}`}>
           {items.map(({ key, href, label }) => {
             const Icon = ICONS[key];
-            const active = pathname === href || pathname.startsWith(`${href}/`);
+            const active = isActive(href);
             return (
               <Link
                 key={key}
                 href={href}
-                onClick={() => setOpen(false)}
                 aria-current={active ? "page" : undefined}
-                className={`mb-0.5 flex h-11 items-center gap-3 rounded-md px-3 text-sm focus-visible:outline-white md:h-10 ${
-                  active ? "bg-white font-medium text-pine" : "hover:bg-pine-light hover:text-white"
-                }`}
+                aria-label={collapsed ? label : undefined}
+                className={`group relative mb-0.5 flex h-10 items-center gap-3 rounded-md text-sm transition-colors focus-visible:outline-white ${
+                  collapsed ? "mx-auto w-10 justify-center" : "px-3"
+                } ${active ? "bg-white font-medium text-pine" : "hover:bg-pine-light hover:text-white"}`}
               >
-                <Icon size={18} aria-hidden />
-                {label}
+                <Icon size={18} aria-hidden className={`shrink-0 ${MOTION[key]}`} />
+                {!collapsed && <span className="whitespace-nowrap">{label}</span>}
+                <Tip show={collapsed}>{label}</Tip>
               </Link>
             );
           })}
         </nav>
-        {children}
+
+        <div className={`border-t border-pine-light text-sm ${collapsed ? "py-3" : "p-5"}`}>
+          {collapsed ? (
+            <div className="flex flex-col items-center gap-1">
+              <Link
+                href="/account"
+                aria-label={`My account, ${user.name}`}
+                className="group relative flex size-10 items-center justify-center rounded-full bg-pine-light text-sm font-semibold text-white transition hover:ring-2 hover:ring-pine-text/50 focus-visible:outline-white"
+              >
+                {initial || <UserRound size={18} aria-hidden />}
+                <Tip show>
+                  {user.name} · {user.role}
+                  <span className="block font-normal text-white/70">My account</span>
+                </Tip>
+              </Link>
+              <form action={signOut}>
+                <button
+                  type="submit"
+                  aria-label="Sign out"
+                  className="group relative flex size-10 items-center justify-center rounded-md transition-colors hover:bg-pine-light hover:text-white focus-visible:outline-white"
+                >
+                  <LogOut size={18} aria-hidden className="nav-slide" />
+                  <Tip show>Sign out</Tip>
+                </button>
+              </form>
+            </div>
+          ) : (
+            <>
+              <p className="font-medium break-words text-white">{user.name}</p>
+              <p>{user.role}</p>
+              <div className="mt-2 flex gap-4">
+                <Link href="/account" className="py-1 text-white underline underline-offset-4 focus-visible:outline-white">My account</Link>
+                <form action={signOut}>
+                  <button type="submit" className="py-1 text-white underline underline-offset-4 focus-visible:outline-white">Sign out</button>
+                </form>
+              </div>
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

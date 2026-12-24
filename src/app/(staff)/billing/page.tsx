@@ -53,7 +53,7 @@ export default async function BillingPage({ searchParams }: Props) {
           <Link href="/billing" className="button-quiet">Today</Link>
           {day < now && <Link href={`/billing?date=${addDays(day, 1)}`} className="button-quiet px-2.5" aria-label="Next day"><ChevronRight size={18} aria-hidden /></Link>}
         </div>
-        <form className="flex min-w-0 flex-1 items-end gap-2 sm:max-w-md">
+        <form className="flex min-w-0 flex-1 basis-72 items-end gap-2 sm:max-w-md">
           <label className="label min-w-0 flex-1">
             Find a bill
             <input name="find" type="search" className="field" placeholder="Bill number, name or phone" defaultValue={query} />

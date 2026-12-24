@@ -1,5 +1,5 @@
 import { Search } from "lucide-react";
-import Link from "next/link";
+import { cookies } from "next/headers";
 import { StaffNav } from "@/components/staff-nav";
 import { modulesFor } from "@/config/modules";
 import { ROLE_LABELS } from "@/config/roles";
@@ -15,22 +15,19 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     ? []
     : modulesFor(user.role).map(({ key, href, label }) => ({ key, href, label }));
 
+  // Set by the sidebar's open and close button.
+  const collapsed = (await cookies()).get("nav")?.value === "collapsed";
+
   const showSearch = items.some((item) => item.key === "patients");
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)] print:block">
-      <StaffNav items={items}>
-        <div className="border-t border-pine-light p-5 text-sm">
-          <p className="font-medium break-words text-white">{user.name}</p>
-          <p>{ROLE_LABELS[user.role]}</p>
-          <div className="mt-2 flex gap-4">
-            <Link href="/account" className="py-1 text-white underline underline-offset-4 focus-visible:outline-white">My account</Link>
-            <form action={logout}>
-              <button type="submit" className="py-1 text-white underline underline-offset-4 focus-visible:outline-white">Sign out</button>
-            </form>
-          </div>
-        </div>
-      </StaffNav>
+    <div className="min-h-dvh md:grid md:grid-cols-[auto_minmax(0,1fr)] print:block">
+      <StaffNav
+        items={items}
+        user={{ name: user.name, role: ROLE_LABELS[user.role] }}
+        initialCollapsed={collapsed}
+        signOut={logout}
+      />
       <div className="min-w-0">
         {showSearch && (
           <form action="/patients" role="search" className="sticky top-0 z-20 border-b border-line bg-surface print:hidden">
@@ -48,7 +45,8 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             </div>
           </form>
         )}
-        <main className={`py-6 md:py-7 ${CONTENT_WIDTH}`}>{children}</main>
+        {/* Extra room at the bottom on phones for the section bar. */}
+        <main className={`pt-6 pb-28 md:py-7 print:pb-6 ${CONTENT_WIDTH}`}>{children}</main>
       </div>
     </div>
   );
