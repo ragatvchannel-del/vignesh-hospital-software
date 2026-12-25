@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { FormMessage } from "@/components/form-message";
 import type { EnquiryInterest, EnquirySource, EnquiryStatus, FollowUpPurpose } from "@/generated/prisma/enums";
 import { addActivity, addFollowUp, closeFollowUp, linkPatient, saveEnquiry, saveTemplate, setEnquiryStatus } from "./actions";
-import { INTEREST_LABELS, INTERESTS, PURPOSE_LABELS, PURPOSES, SOURCE_LABELS, SOURCES, STATUS_LABELS, type TemplateKey } from "./rules";
+import { INTEREST_LABELS, INTERESTS, LOST_REASONS, PURPOSE_LABELS, PURPOSES, SOURCE_LABELS, SOURCES, STATUS_LABELS, type TemplateKey } from "./rules";
 
 type Person = { id: string; name: string };
 /** React clears a form after its action runs; keep what was typed instead. */
@@ -13,16 +13,16 @@ const keepValues = (event: React.FormEvent) => event.preventDefault();
 
 type Enquiry = {
   id: string; name: string; phone: string; source: EnquirySource; interest: EnquiryInterest; details: string | null;
-  doctorId: string | null; assignedToId: string | null;
+  doctorId: string | null; assignedToId: string | null; referrerId: string | null;
 };
 
-export function EnquiryForm({ enquiry, doctors, staff, followUpDefault, minDate }: { enquiry?: Enquiry; doctors: Person[]; staff: Person[]; followUpDefault?: string; minDate?: string }) {
+export function EnquiryForm({ enquiry, doctors, staff, referrers, followUpDefault, minDate }: { enquiry?: Enquiry; doctors: Person[]; staff: Person[]; referrers: Person[]; followUpDefault?: string; minDate?: string }) {
   const [state, action, pending] = useActionState(saveEnquiry, undefined);
   const values: Record<string, string> = {
     source: "WALK_IN", interest: "CONSULTATION", followUpOn: followUpDefault ?? "",
     ...(enquiry && {
       name: enquiry.name, phone: enquiry.phone, source: enquiry.source, interest: enquiry.interest, details: enquiry.details ?? "",
-      doctorId: enquiry.doctorId ?? "", assignedToId: enquiry.assignedToId ?? "",
+      doctorId: enquiry.doctorId ?? "", assignedToId: enquiry.assignedToId ?? "", referrerId: enquiry.referrerId ?? "",
     }),
     ...state?.values,
   };
@@ -69,6 +69,13 @@ export function EnquiryForm({ enquiry, doctors, staff, followUpDefault, minDate 
             {staff.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
           </select>
         </label>
+        <label className={`label ${enquiry ? "sm:col-span-2" : ""}`}>
+          Referred by (optional)
+          <select key={values.referrerId} name="referrerId" className="field" defaultValue={values.referrerId ?? ""}>
+            <option value="">Nobody, or not known</option>
+            {referrers.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+          </select>
+        </label>
         <label className="label sm:col-span-2">
           What they said (optional)
           <textarea name="details" rows={3} className="field" maxLength={1000} defaultValue={values.details} placeholder="Knee pain for 2 months, wants to see an orthopaedic doctor on Saturday" />
@@ -103,7 +110,8 @@ export function StatusForm({ id, status }: { id: string; status: EnquiryStatus }
         <details>
           <summary className="w-fit text-sm font-medium text-danger">Not interested</summary>
           <div className="mt-2 flex flex-wrap items-end gap-2">
-            <label className="label min-w-0 flex-1">Reason<input name="lostReason" className="field" autoComplete="off" maxLength={200} placeholder="Went to another hospital" /></label>
+            <label className="label min-w-0 flex-1">Reason<input name="lostReason" className="field" autoComplete="off" maxLength={200} placeholder="Went to another hospital" list="lost-reasons" /></label>
+            <datalist id="lost-reasons">{LOST_REASONS.map((reason) => <option key={reason} value={reason} />)}</datalist>
             <button type="submit" name="status" value="LOST" className="button-quiet text-danger" disabled={pending}>Mark not interested</button>
           </div>
         </details>
@@ -130,13 +138,14 @@ export function LinkPatientForm({ id, patients }: { id: string; patients: { id: 
   );
 }
 
-export function ActivityForm({ enquiryId, patientId }: { enquiryId?: string; patientId?: string }) {
+export function ActivityForm({ enquiryId, patientId, complaintId }: { enquiryId?: string; patientId?: string; complaintId?: string }) {
   const [state, action, pending] = useActionState(addActivity, undefined);
   const values = state?.error ? state.values : undefined;
   return (
     <form key={state?.success} action={action} className="space-y-3">
       {enquiryId && <input type="hidden" name="enquiryId" value={enquiryId} />}
       {patientId && <input type="hidden" name="patientId" value={patientId} />}
+      {complaintId && <input type="hidden" name="complaintId" value={complaintId} />}
       <label className="label">
         <span className="sr-only">What happened</span>
         <textarea name="text" rows={2} className="field mt-0" maxLength={1000} placeholder="Spoke to her; she will come on Saturday morning" defaultValue={values?.text} required />

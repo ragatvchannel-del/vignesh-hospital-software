@@ -47,6 +47,7 @@ const enquirySchema = z.object({
   details: text(1000),
   doctorId: optionalId,
   assignedToId: optionalId,
+  referrerId: maybeId,
   followUpOn: z.string().refine((v) => v === "" || isDay(v), "Choose a valid follow-up date."),
 });
 
@@ -61,6 +62,7 @@ export async function saveEnquiry(_: CrmState, form: FormData): Promise<CrmState
   if (enquiryId && !before) return { error: "This enquiry could not be found." };
   if (followUpOn && followUpOn < today()) return { error: "The follow-up date has passed.", values: raw };
   if (data.doctorId && !(await db.user.findFirst({ where: { id: data.doctorId, role: "DOCTOR" } }))) return { error: "Choose a doctor from the list.", values: raw };
+  if (data.referrerId && !(await db.referrer.findUnique({ where: { id: data.referrerId } }))) return { error: "Choose who referred them from the list.", values: raw };
 
   // Warn once about people already known by this phone.
   if (!before && raw.confirmNew !== "yes") {
@@ -145,6 +147,7 @@ const activitySchema = z.object({
   text: text(1000).min(2, "Write what happened."),
   enquiryId: optionalId,
   patientId: optionalId,
+  complaintId: maybeId,
 });
 
 export async function addActivity(_: CrmState, form: FormData): Promise<CrmState> {
@@ -152,10 +155,10 @@ export async function addActivity(_: CrmState, form: FormData): Promise<CrmState
   const raw = Object.fromEntries(form) as Record<string, string>;
   const parsed = activitySchema.safeParse({ enquiryId: "", patientId: "", ...raw });
   if (!parsed.success) return { error: parsed.error.issues[0].message, values: raw };
-  const { kind, text: body, enquiryId, patientId } = parsed.data;
-  if (!enquiryId && !patientId) return { error: "Nothing to add this to." };
+  const { kind, text: body, enquiryId, patientId, complaintId } = parsed.data;
+  if (!enquiryId && !patientId && !complaintId) return { error: "Nothing to add this to." };
   await db.$transaction(async (tx) => {
-    await tx.crmActivity.create({ data: { kind, text: body, enquiryId, patientId, userId: user.id } });
+    await tx.crmActivity.create({ data: { kind, text: body, enquiryId, patientId, complaintId, userId: user.id } });
     // Talking to a new enquiry moves it along the pipeline.
     if (kind === "CALL" && enquiryId) await tx.enquiry.updateMany({ where: { id: enquiryId, status: "NEW" }, data: { status: "CONTACTED" } });
   });
@@ -170,6 +173,9 @@ const messageSchema = z.object({
   patientId: maybeId,
   appointmentId: maybeId,
   billId: maybeId,
+  complaintId: maybeId,
+  feedbackId: maybeId,
+  campaignId: maybeId,
 });
 
 /** Called when a WhatsApp or SMS button is pressed, so the history shows who sent what. */
@@ -177,10 +183,14 @@ export async function logMessage(input: z.input<typeof messageSchema>) {
   const user = await requireModule("crm");
   const parsed = messageSchema.safeParse(input);
   if (!parsed.success) return;
-  const data = parsed.data;
-  if (!data.enquiryId && !data.patientId && !data.appointmentId && !data.billId) return;
+  const { feedbackId, campaignId, ...data } = parsed.data;
+  if (!data.enquiryId && !data.patientId && !data.appointmentId && !data.billId && !data.complaintId) return;
   await db.$transaction(async (tx) => {
     await tx.crmActivity.create({ data: { ...data, userId: user.id } });
+    if (feedbackId) await tx.feedback.updateMany({ where: { id: feedbackId }, data: { askedAt: new Date() } });
+    if (campaignId && data.patientId) {
+      await tx.campaignRecipient.updateMany({ where: { campaignId, patientId: data.patientId, sentAt: null }, data: { sentAt: new Date(), sentById: user.id } });
+    }
     if (data.enquiryId) await tx.enquiry.updateMany({ where: { id: data.enquiryId, status: "NEW" }, data: { status: "CONTACTED" } });
   });
   refresh();

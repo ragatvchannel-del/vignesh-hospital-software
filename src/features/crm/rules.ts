@@ -1,4 +1,6 @@
-import type { CrmActivityKind, EnquiryInterest, EnquirySource, EnquiryStatus, FollowUpPurpose } from "@/generated/prisma/enums";
+import type {
+  AutoMessageStatus, ComplaintArea, ComplaintStatus, CrmActivityKind, EnquiryInterest, EnquirySource, EnquiryStatus, FollowUpPurpose, ReferrerKind,
+} from "@/generated/prisma/enums";
 
 export const SOURCE_LABELS: Record<EnquirySource, string> = {
   WALK_IN: "Walk-in",
@@ -48,6 +50,8 @@ export const PURPOSE_LABELS: Record<FollowUpPurpose, string> = {
   LAB_REPORT: "Lab report",
   BILL_DUE: "Bill payment",
   GENERAL: "General",
+  MISSED_VISIT: "Missed appointment",
+  RECALL: "Invite back",
 };
 export const PURPOSES = Object.keys(PURPOSE_LABELS) as FollowUpPurpose[];
 
@@ -69,7 +73,7 @@ export function tenDigits(value: string) {
 
 /* Messages */
 
-export type TemplateKey = "APPOINTMENT_REMINDER" | "FOLLOW_UP" | "BILL_DUE" | "ENQUIRY_THANKS";
+export type TemplateKey = "APPOINTMENT_REMINDER" | "FOLLOW_UP" | "BILL_DUE" | "ENQUIRY_THANKS" | "MISSED_VISIT" | "RECALL" | "FEEDBACK";
 
 export const TEMPLATES: Record<TemplateKey, { label: string; help: string; fields: string[]; body: string }> = {
   APPOINTMENT_REMINDER: {
@@ -96,8 +100,70 @@ export const TEMPLATES: Record<TemplateKey, { label: string; help: string; field
     fields: ["name", "interest", "hospital", "phone"],
     body: "Dear {name}, thank you for contacting {hospital} about {interest}. We will be happy to help. Call {phone} to book a visit.",
   },
+  MISSED_VISIT: {
+    label: "Missed appointment",
+    help: "For patients who did not come.",
+    fields: ["name", "doctor", "date", "hospital", "phone"],
+    body: "Dear {name}, we missed you at {hospital} on {date} for your appointment with {doctor}. Call {phone} to choose another day. We hope you are well.",
+  },
+  RECALL: {
+    label: "Invite back",
+    help: "For patients who have not visited for some months.",
+    fields: ["name", "date", "hospital", "phone"],
+    body: "Dear {name}, your last visit to {hospital} was on {date}. If you need a review or have any health concern, call {phone} to book. Tell us if you do not want these messages.",
+  },
+  FEEDBACK: {
+    label: "Feedback request",
+    help: "Sent after a visit, with the patient's private feedback link.",
+    fields: ["name", "doctor", "link", "hospital", "phone"],
+    body: "Dear {name}, thank you for visiting {hospital}. How was your visit with {doctor}? Please tell us here: {link} It takes one minute.",
+  },
 };
 export const TEMPLATE_KEYS = Object.keys(TEMPLATES) as TemplateKey[];
+
+/** Always added to campaign messages, so people know how to stop them. */
+export const STOP_LINE = "Reply STOP if you do not want these messages.";
+
+/* Complaints, feedback and referrals */
+
+export const AREA_LABELS: Record<ComplaintArea, string> = {
+  DOCTOR: "Doctor or treatment",
+  STAFF: "Staff behaviour",
+  WAITING: "Waiting time",
+  BILLING: "Billing",
+  CLEANLINESS: "Cleanliness",
+  PHARMACY: "Pharmacy",
+  LAB: "Lab",
+  OTHER: "Other",
+};
+export const AREAS = Object.keys(AREA_LABELS) as ComplaintArea[];
+
+export const COMPLAINT_LABELS: Record<ComplaintStatus, string> = { OPEN: "Open", IN_PROGRESS: "Being solved", RESOLVED: "Solved" };
+export const COMPLAINT_STYLES: Record<ComplaintStatus, string> = {
+  OPEN: "bg-danger-soft text-danger",
+  IN_PROGRESS: "bg-wait-soft text-wait",
+  RESOLVED: "bg-brand-soft text-brand-dark",
+};
+export const complaintNumber = (number: number) => `CP-${String(number).padStart(4, "0")}`;
+
+export const REFERRER_LABELS: Record<ReferrerKind, string> = {
+  DOCTOR: "Doctor", HOSPITAL: "Hospital or clinic", PATIENT: "Patient", STAFF: "Staff", CAMP: "Health camp", OTHER: "Other",
+};
+export const REFERRER_KINDS = Object.keys(REFERRER_LABELS) as ReferrerKind[];
+
+export const RATING_LABELS: Record<number, string> = { 1: "Very bad", 2: "Bad", 3: "Okay", 4: "Good", 5: "Very good" };
+/** A rating this low opens a complaint by itself. */
+export const LOW_RATING = 2;
+/** Feedback links stop working this long after they were made. */
+export const FEEDBACK_DAYS = 60;
+
+/** Offered while typing why someone is not interested, so the report can group them. */
+export const LOST_REASONS = ["Went to another hospital", "Too expensive", "Too far", "Doctor not available", "Only asking for information", "Could not be reached", "No longer needed"];
+
+export const AUTO_STATUS_LABELS: Record<AutoMessageStatus, string> = { SENDING: "Not confirmed", ACCEPTED: "Accepted by Wati", FAILED: "Failed" };
+
+/** Records what the website and the automatic messages do. It can never sign in. */
+export const CRM_USERNAME = "crm-auto";
 
 /** Puts the values into a template; unknown fields are left as they are. */
 export const fillTemplate = (body: string, values: Record<string, string>) =>

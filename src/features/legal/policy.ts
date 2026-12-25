@@ -1,7 +1,7 @@
 // The numbers the public policy pages promise. Change them here and every page follows.
 
 /** Shown as "Last updated" on each policy page. */
-export const POLICY_UPDATED = "21 December 2026";
+export const POLICY_UPDATED = "25 December 2026";
 
 /** A patient who cancels at least this many hours before the session starts gets a full refund. */
 export const CANCEL_HOURS_BEFORE: number = 2;

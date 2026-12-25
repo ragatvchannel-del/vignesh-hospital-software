@@ -7,7 +7,7 @@ import { dbDayLabel } from "@/features/billing/labels";
 import { ActivityForm, EnquiryForm, FollowUpForm, LinkPatientForm, StatusForm } from "@/features/crm/forms";
 import { MessageButtons } from "@/features/crm/message-buttons";
 import { ClosedFollowUps, CrmNav, EnquiryBadge, FollowUpList, Timeline } from "@/features/crm/parts";
-import { activitiesFor, crmStaff, dueCount, followUpsFor, getTemplates, hospitalValues } from "@/features/crm/queries";
+import { activitiesFor, crmStaff, dueCount, followUpsFor, getTemplates, hospitalValues, referrerChoices } from "@/features/crm/queries";
 import { enquiryNumber, fillTemplate, INTEREST_LABELS, SOURCE_LABELS } from "@/features/crm/rules";
 import { formatPhone, patientNumber } from "@/features/patients/format";
 import { addDays, today } from "@/lib/dates";
@@ -25,12 +25,13 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
       assignedTo: { select: { name: true } },
       madeBy: { select: { name: true } },
       patient: { select: { id: true, name: true, number: true } },
+      referrer: { select: { id: true, name: true, kind: true } },
     },
   });
   if (!enquiry) notFound();
 
   const converted = enquiry.status === "CONVERTED";
-  const [followUps, activities, staff, doctors, templates, hospital, samePhone, due] = await Promise.all([
+  const [followUps, activities, staff, doctors, templates, hospital, samePhone, due, choices] = await Promise.all([
     followUpsFor({ enquiryId: enquiry.id }),
     activitiesFor({ enquiryId: enquiry.id }),
     crmStaff(),
@@ -39,7 +40,9 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
     hospitalValues(),
     converted ? Promise.resolve([]) : db.patient.findMany({ where: { phone: enquiry.phone }, select: { id: true, name: true, number: true }, take: 10 }),
     dueCount(),
+    referrerChoices(),
   ]);
+  const referrers = enquiry.referrer && !choices.some((row) => row.id === enquiry.referrerId) ? [...choices, enquiry.referrer] : choices;
   const open = followUps.filter((row) => row.status === "OPEN");
   const closed = followUps.filter((row) => row.status !== "OPEN").reverse();
   const now = today();
@@ -48,6 +51,7 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
   const details = [
     ["Phone", formatPhone(enquiry.phone)],
     ["Came through", SOURCE_LABELS[enquiry.source]],
+    ["Referred by", enquiry.referrer?.name],
     ["Asked about", INTEREST_LABELS[enquiry.interest]],
     ["Doctor wanted", enquiry.doctor?.name],
     ["What they said", enquiry.details],
@@ -112,6 +116,7 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
             <div className="mt-4">
               <EnquiryForm
                 enquiry={enquiry}
+                referrers={referrers}
                 doctors={doctors}
                 staff={staff.some((p) => p.id === enquiry.assignedToId) || !enquiry.assignedToId ? staff : [...staff, { id: enquiry.assignedToId, name: enquiry.assignedTo?.name ?? "Former staff" }]}
               />

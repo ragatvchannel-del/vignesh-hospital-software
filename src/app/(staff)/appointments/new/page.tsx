@@ -1,6 +1,7 @@
 import { UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CenteredPage } from "@/components/centered-page";
 import { PageHeader } from "@/components/page-header";
 import { BookingForm } from "@/features/appointments/booking-form";
 import { DayControls } from "@/features/appointments/day-controls";
@@ -32,12 +33,12 @@ export default async function BookPage({ searchParams }: Props) {
   const availability = doctor && (await sessionsOn(doctor.id, day));
 
   return (
-    <>
+    <CenteredPage>
       <PageHeader title="Book appointment">
         For {patient.name}, {patientNumber(patient.number)}, {GENDER_LABELS[patient.gender]}, {formatAge(patient.dateOfBirth)}, {formatPhone(patient.phone)}.{" "}
         <Link href="/appointments/new" className="link">Choose another patient</Link>
       </PageHeader>
-      <div className="card max-w-2xl space-y-5 p-5 sm:p-6">
+      <div className="card space-y-5 p-5 sm:p-6">
         {doctors.length === 0 && <p className="text-muted">No doctors yet. An admin can add one on the Staff page.</p>}
         <DayControls
           path="/appointments/new"
@@ -65,7 +66,7 @@ export default async function BookPage({ searchParams }: Props) {
           </p>
         ))}
       </div>
-    </>
+    </CenteredPage>
   );
 }
 

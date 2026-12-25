@@ -91,7 +91,7 @@ export default async function StockPage({ searchParams }: Props) {
         <>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-4">
             <h2 className="text-base font-semibold">{view === "low" ? "Low or out of stock" : query ? `Items matching "${query}"` : "All items"} ({shown.length})</h2>
-            <form className="flex min-w-0 flex-1 items-end gap-2 sm:max-w-md">
+            <form className="flex min-w-0 flex-1 basis-72 items-end gap-2 sm:max-w-md">
               {view === "low" && <input type="hidden" name="show" value="low" />}
               <label className="label min-w-0 flex-1">
                 <span className="sr-only">Find an item</span>

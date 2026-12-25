@@ -1,15 +1,13 @@
-import { Check } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { SESSION_LABELS } from "@/features/appointments/status";
-import { dbDayLabel } from "@/features/billing/labels";
 import { formatMoney } from "@/features/billing/money";
 import { billNumber } from "@/features/billing/rules";
 import { MessageButtons } from "@/features/crm/message-buttons";
-import { CrmNav } from "@/features/crm/parts";
+import { CrmNav, LastSent } from "@/features/crm/parts";
 import { appointmentsToRemind, billsToRemind, dueCount, getTemplates, hospitalValues, tomorrow } from "@/features/crm/queries";
-import { ACTIVITY_LABELS, fillTemplate } from "@/features/crm/rules";
+import { fillTemplate } from "@/features/crm/rules";
 import { formatPhone, patientNumber } from "@/features/patients/format";
 import { addDays, dbToDay, formatDay, isDay, toDay, today } from "@/lib/dates";
 import { requireModule } from "@/lib/session";
@@ -17,16 +15,6 @@ import { requireModule } from "@/lib/session";
 export const metadata: Metadata = { title: "Reminders" };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
-type Sent = { kind: keyof typeof ACTIVITY_LABELS; createdAt: Date; user: { name: string } } | undefined;
-
-function LastSent({ sent }: { sent: Sent }) {
-  if (!sent) return <span className="text-sm text-muted">Not sent yet</span>;
-  return (
-    <span className="inline-flex items-center gap-1 text-sm text-brand-dark">
-      <Check size={14} aria-hidden />{ACTIVITY_LABELS[sent.kind]} sent by {sent.user.name}, {dbDayLabel(sent.createdAt)}
-    </span>
-  );
-}
 
 export default async function RemindersPage({ searchParams }: Props) {
   const user = await requireModule("crm");
@@ -36,7 +24,7 @@ export default async function RemindersPage({ searchParams }: Props) {
   const [appointments, bills, templates, hospital, due] = await Promise.all([
     appointmentsToRemind(day), billsToRemind(), getTemplates(), hospitalValues(), dueCount(),
   ]);
-  const unsent = appointments.filter((row) => !row.crmActivities[0]).length;
+  const unsent = appointments.filter((row) => !row.crmActivities[0] && !row.patient.noMessages).length;
   const dayName = day === now ? "today" : day === addDays(now, 1) ? "tomorrow" : formatDay(day, { weekday: "long", day: "numeric", month: "short" });
 
   return (
@@ -77,7 +65,7 @@ export default async function RemindersPage({ searchParams }: Props) {
                     <p className="text-sm">{row.doctor.name} · {SESSION_LABELS[row.session]}, token {row.token}</p>
                     <LastSent sent={row.crmActivities[0]} />
                   </div>
-                  <MessageButtons compact phone={row.patient.phone} text={text} log={{ appointmentId: row.id, patientId: row.patient.id }} />
+                  <MessageButtons compact blocked={row.patient.noMessages} phone={row.patient.phone} text={text} log={{ appointmentId: row.id, patientId: row.patient.id }} />
                 </li>
               );
             })}
@@ -104,7 +92,7 @@ export default async function RemindersPage({ searchParams }: Props) {
                     <p className="text-sm"><span className="font-medium text-wait">{dueAmount} due</span> · billed {formatDay(toDay(bill.createdAt))}</p>
                     <LastSent sent={bill.crmActivities[0]} />
                   </div>
-                  <MessageButtons compact phone={bill.customerPhone!} text={text} log={{ billId: bill.id, patientId: bill.patientId ?? undefined }} />
+                  <MessageButtons compact blocked={bill.patient?.noMessages} phone={bill.customerPhone!} text={text} log={{ billId: bill.id, patientId: bill.patientId ?? undefined }} />
                 </li>
               );
             })}

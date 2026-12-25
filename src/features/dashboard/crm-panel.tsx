@@ -1,16 +1,19 @@
 import { Megaphone } from "lucide-react";
 import Link from "next/link";
+import { outreachCounts } from "@/features/crm/outreach";
 import { appointmentsToRemind, crmOverview, tomorrow } from "@/features/crm/queries";
 import { Panel } from "./panel";
 
 export async function CrmPanel() {
-  const [overview, nextDay] = await Promise.all([crmOverview(), appointmentsToRemind(tomorrow())]);
-  const unreminded = nextDay.filter((row) => !row.crmActivities[0]).length;
+  const [overview, nextDay, counts] = await Promise.all([crmOverview(), appointmentsToRemind(tomorrow()), outreachCounts()]);
+  const unreminded = nextDay.filter((row) => !row.crmActivities[0] && !row.patient.noMessages).length;
   const rows = [
+    { label: "Complaints to solve", count: counts.complaints, href: "/crm/complaints", tone: "text-danger" },
     { label: "Follow-ups overdue", count: overview.overdue, href: "/crm/follow-ups?show=overdue", tone: "text-danger" },
     { label: "Follow-ups due today", count: overview.dueToday, href: "/crm/follow-ups", tone: "text-wait" },
     { label: "New enquiries to call", count: overview.pipeline.NEW, href: "/crm/enquiries?status=NEW", tone: "text-wait" },
     { label: "Tomorrow's patients not reminded", count: unreminded, href: "/crm/reminders", tone: "text-wait" },
+    { label: "Missed appointments to call about", count: counts.missed, href: "/crm/recall", tone: "text-wait" },
   ];
   return (
     <Panel title="CRM" icon={Megaphone} link={{ href: "/crm", label: "CRM" }}>

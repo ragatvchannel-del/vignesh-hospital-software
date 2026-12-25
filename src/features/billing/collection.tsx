@@ -11,8 +11,8 @@ export async function Collection({ viewer, day }: { viewer: { id: string; role: 
   const wide = byMethod.length > 3;
   const when = day === today() ? "today" : `on ${formatDay(day, { day: "numeric", month: "short" })}`;
   return (
-    <dl className={`card mb-6 grid gap-px overflow-hidden bg-line ${wide ? "grid-cols-2 md:grid-cols-[2fr_1fr_1fr_1fr_1fr]" : "grid-cols-3 md:grid-cols-[2fr_1fr_1fr_1fr]"}`}>
-      <div className={`flex flex-col-reverse justify-end bg-surface px-5 py-4 md:col-span-1 ${wide ? "col-span-2" : "col-span-3"}`}>
+    <dl className={`card mb-6 grid gap-px overflow-hidden bg-line ${wide ? "grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr_1fr]" : "grid-cols-3 xl:grid-cols-[2fr_1fr_1fr_1fr]"}`}>
+      <div className={`flex flex-col-reverse justify-end bg-surface px-5 py-4 xl:col-span-1 ${wide ? "col-span-2" : "col-span-3"}`}>
         <dt className="text-sm text-muted">{everyone ? "Collected" : "Collected by you"} {when}</dt>
         <dd className="text-3xl font-semibold tracking-tight">{formatMoney(total)}</dd>
       </div>

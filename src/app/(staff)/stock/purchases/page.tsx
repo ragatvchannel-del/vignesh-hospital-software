@@ -31,7 +31,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
         <h2 className="text-base font-semibold">
           {query ? `Purchases matching "${query}"` : "Latest purchases"} ({purchases.length === LIST_SHOWN ? `latest ${LIST_SHOWN}` : purchases.length})
         </h2>
-        <form className="flex min-w-0 flex-1 items-end gap-2 sm:max-w-md">
+        <form className="flex min-w-0 flex-1 basis-72 items-end gap-2 sm:max-w-md">
           <label className="label min-w-0 flex-1">
             <span className="sr-only">Find a purchase</span>
             <input name="find" type="search" className="field mt-0" placeholder="Invoice number or supplier" defaultValue={query} />

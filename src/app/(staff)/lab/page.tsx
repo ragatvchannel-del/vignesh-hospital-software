@@ -45,7 +45,7 @@ export default async function LabPage({ searchParams }: Props) {
             </Link>
           ))}
         </div>
-        <form className="flex min-w-0 flex-1 items-end gap-2 sm:max-w-md">
+        <form className="flex min-w-0 flex-1 basis-72 items-end gap-2 sm:max-w-md">
           <label className="label min-w-0 flex-1">
             Find
             <input name="find" type="search" className="field" placeholder="Name, phone, VH or LAB number" defaultValue={query} />

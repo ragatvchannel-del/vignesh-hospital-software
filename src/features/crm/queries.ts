@@ -79,7 +79,7 @@ export function listEnquiries({ status, query, assignedToId }: { status?: Enquir
 const followUpRow = {
   id: true, dueDate: true, purpose: true, note: true, status: true, outcome: true, doneAt: true,
   enquiry: { select: { id: true, number: true, name: true, phone: true, status: true } },
-  patient: { select: { id: true, number: true, name: true, phone: true } },
+  patient: { select: { id: true, number: true, name: true, phone: true, noMessages: true } },
   assignedTo: { select: { id: true, name: true } },
   doneBy: { select: { name: true } },
 } satisfies Prisma.FollowUpSelect;
@@ -100,13 +100,16 @@ export const recentlyDone = () =>
 export const followUpsFor = (where: { enquiryId: string } | { patientId: string }) =>
   db.followUp.findMany({ where, select: followUpRow, orderBy: [{ status: "asc" }, { dueDate: "asc" }], take: 50 });
 
-export const activitiesFor = (where: { enquiryId: string } | { patientId: string }) =>
+export const activitiesFor = (where: { enquiryId: string } | { patientId: string } | { complaintId: string }) =>
   db.crmActivity.findMany({
     where,
     include: { user: { select: { name: true } } },
     orderBy: { createdAt: "desc" },
     take: 100,
   });
+
+export const referrerChoices = () =>
+  db.referrer.findMany({ where: { active: true }, select: { id: true, name: true, kind: true }, orderBy: { name: "asc" } });
 
 /** People who can be given enquiries and follow-ups. */
 export const crmStaff = () =>
@@ -118,7 +121,7 @@ export function appointmentsToRemind(day: string) {
     where: { date: dayToDb(day), status: { in: ["BOOKED", "WAITING"] } },
     select: {
       id: true, token: true, session: true, date: true,
-      patient: { select: { id: true, name: true, phone: true, number: true } },
+      patient: { select: { id: true, name: true, phone: true, number: true, noMessages: true } },
       doctor: { select: { name: true } },
       crmActivities: { where: { kind: { in: ["WHATSAPP", "SMS"] } }, orderBy: { createdAt: "desc" }, take: 1, include: { user: { select: { name: true } } } },
     },
@@ -132,6 +135,7 @@ export function billsToRemind() {
     where: { cancelledAt: null, paidPaise: { lt: db.bill.fields.totalPaise }, customerPhone: { not: null } },
     select: {
       id: true, financialYear: true, serial: true, customerName: true, customerPhone: true, totalPaise: true, paidPaise: true, createdAt: true, patientId: true,
+      patient: { select: { noMessages: true } },
       crmActivities: { where: { kind: { in: ["WHATSAPP", "SMS"] } }, orderBy: { createdAt: "desc" }, take: 1, include: { user: { select: { name: true } } } },
     },
     orderBy: { createdAt: "asc" },

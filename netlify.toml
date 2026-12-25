@@ -1,5 +1,6 @@
 # Netlify builds and hosts the app. The database is hosted separately (Supabase);
-# set DATABASE_URL, DIRECT_URL, DAILY_API_KEY, DAILY_DOMAIN and SITE_URL in
+# set DATABASE_URL, DIRECT_URL, DAILY_API_KEY, DAILY_DOMAIN and SITE_URL (and
+# WATI_API_TOKEN and CRON_SECRET for automatic WhatsApp) in
 # Netlify's site settings, never in this file.
 [build]
   # Creates or updates the database tables, then builds the app.

@@ -31,6 +31,7 @@ export default async function PublicBookPage({ searchParams }: Props) {
               Online video consultations are not accepting new bookings right now.
               {settings.phone && <> Please call <a href={`tel:${settings.phone}`} className="link">{settings.phone}</a> to book an appointment.</>}
             </p>
+            <Link href="/enquire" className="button-quiet">Ask us to call you back</Link>
           </div>
           <PublicFooter className="pt-2" />
         </main>

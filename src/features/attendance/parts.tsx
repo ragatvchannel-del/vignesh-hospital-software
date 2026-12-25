@@ -18,7 +18,7 @@ export function AttendanceNav({ role, current, pending = 0 }: { role: Role; curr
   const sections = SECTIONS.filter((section) => !section.roles || (section.roles as readonly Role[]).includes(role));
   if (sections.length < 2) return null;
   return (
-    <nav aria-label="Attendance sections" className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+    <nav aria-label="Attendance sections" className="no-scrollbar mb-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line">
       {sections.map(({ href, label }) => (
         <Link
           key={href}

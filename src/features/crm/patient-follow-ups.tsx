@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { FollowUpPurpose } from "@/generated/prisma/enums";
 import { addDays, today } from "@/lib/dates";
+import { db } from "@/lib/db";
 import { ActivityForm, FollowUpForm } from "./forms";
 import { ClosedFollowUps, FollowUpList, Timeline } from "./parts";
+import { COMPLAINT_LABELS, complaintNumber } from "./rules";
 import { activitiesFor, crmStaff, followUpsFor, getTemplates, hospitalValues } from "./queries";
 
 type Props = {
@@ -17,12 +19,13 @@ type Props = {
 
 /** Follow-ups and contact history for one patient. Only for people who can open the CRM. */
 export async function PatientFollowUps({ patientId, userId, appointmentId, defaultPurpose = "GENERAL", defaultInDays = 7, withHistory = true }: Props) {
-  const [followUps, activities, staff, templates, hospital] = await Promise.all([
+  const [followUps, activities, staff, templates, hospital, complaints] = await Promise.all([
     followUpsFor({ patientId }),
     withHistory ? activitiesFor({ patientId }) : Promise.resolve([]),
     crmStaff(),
     getTemplates(),
     hospitalValues(),
+    withHistory ? db.complaint.findMany({ where: { patientId }, select: { id: true, number: true, status: true }, orderBy: { createdAt: "desc" }, take: 5 }) : Promise.resolve([]),
   ]);
   const open = followUps.filter((row) => row.status === "OPEN");
   const closed = followUps.filter((row) => row.status !== "OPEN").reverse().slice(0, 5);
@@ -50,6 +53,14 @@ export async function PatientFollowUps({ patientId, userId, appointmentId, defau
           </div>
         </details>
         <ClosedFollowUps rows={closed} showPerson={false} />
+        {withHistory && (
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {complaints.map((row) => (
+              <Link key={row.id} href={`/crm/complaints/${row.id}`} className="link">Complaint {complaintNumber(row.number)} ({COMPLAINT_LABELS[row.status].toLowerCase()})</Link>
+            ))}
+            <Link href={`/crm/complaints/new?patient=${patientId}`} className="link">Write down a complaint</Link>
+          </p>
+        )}
         {withHistory && (
           <details className="card">
             <summary className="px-5 py-4 font-medium">Contact history ({activities.length})</summary>

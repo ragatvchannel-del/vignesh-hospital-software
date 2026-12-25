@@ -60,7 +60,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
   const [state, action, pending] = useActionState(saveSettings, undefined);
   return (
     // React clears a form after its action runs; keep what was typed instead.
-    <form action={action} onReset={(event) => event.preventDefault()} className="card max-w-2xl space-y-5 p-5 sm:p-6">
+    <form action={action} onReset={(event) => event.preventDefault()} className="card space-y-5 p-5 sm:p-6">
       <label className="label">Hospital name<input name="name" className="field" maxLength={100} defaultValue={settings.name} required /></label>
       <label className="label">Address<textarea name="address" rows={3} className="field" maxLength={300} defaultValue={settings.address ?? ""} /></label>
       <label className="label">Phone<input name="phone" className="field" maxLength={50} defaultValue={settings.phone ?? ""} /></label>

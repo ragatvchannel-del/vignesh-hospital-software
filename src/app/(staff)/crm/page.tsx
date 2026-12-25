@@ -3,10 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { CrmNav, FollowUpList } from "@/features/crm/parts";
-import { crmOverview, getTemplates, hospitalValues, openFollowUps } from "@/features/crm/queries";
+import { CopyLink } from "@/features/consultation/copy-link";
+import { outreachCounts } from "@/features/crm/outreach";
+import { appointmentsToRemind, crmOverview, getTemplates, hospitalValues, openFollowUps, tomorrow } from "@/features/crm/queries";
 import { SOURCE_LABELS, STATUS_LABELS } from "@/features/crm/rules";
 import { today } from "@/lib/dates";
 import { requireModule } from "@/lib/session";
+import { siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = { title: "CRM" };
 
@@ -14,16 +17,27 @@ const BAR_STYLES = { NEW: "bg-info", CONTACTED: "bg-muted", INTERESTED: "bg-wait
 
 export default async function CrmPage() {
   const user = await requireModule("crm");
-  const [overview, mine, templates, hospital] = await Promise.all([
+  const [overview, mine, templates, hospital, counts, nextDay, site] = await Promise.all([
     crmOverview(),
     openFollowUps({ until: today(), assignedToId: user.id }),
     getTemplates(),
     hospitalValues(),
+    outreachCounts(),
+    appointmentsToRemind(tomorrow()),
+    siteUrl(),
   ]);
   const { pipeline } = overview;
   const total = Object.values(pipeline).reduce((sum, count) => sum + count, 0);
   const rate = overview.thisMonth ? Math.round((overview.convertedThisMonth / overview.thisMonth) * 100) : 0;
   const biggestSource = Math.max(1, ...overview.sources.map((row) => row.count));
+
+  const todo = [
+    { href: "/crm/complaints", label: "Complaints to solve", count: counts.complaints },
+    { href: "/crm/enquiries?status=NEW", label: "Website enquiries to answer", count: counts.website },
+    { href: "/crm/recall", label: "Missed appointments to call about", count: counts.missed },
+    { href: "/crm/reminders", label: "Tomorrow's patients to remind", count: nextDay.filter((row) => !row.crmActivities[0] && !row.patient.noMessages).length },
+    { href: "/crm/recall?months=6", label: "Not seen for 6 months, to invite back", count: counts.lapsed },
+  ];
 
   const tiles = [
     { href: "/crm/enquiries", label: "Open enquiries", value: overview.open, icon: Inbox, tone: "text-brand" },
@@ -43,7 +57,7 @@ export default async function CrmPage() {
           </>
         }
       >
-        Enquiries, follow-ups and patient reminders
+        Enquiries, follow-ups, feedback and patient care after the visit
       </PageHeader>
       <CrmNav role={user.role} current="/crm" due={overview.overdue + overview.dueToday} />
 
@@ -60,13 +74,29 @@ export default async function CrmPage() {
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <section>
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-base font-semibold">My follow-ups for today</h2>
-            <Link href="/crm/follow-ups" className="link text-sm">All follow-ups</Link>
-          </div>
-          <FollowUpList rows={mine} templates={templates} hospital={hospital} empty="Nothing due for you today." />
-        </section>
+        <div className="space-y-6">
+          <section>
+            <h2 className="mb-3 text-base font-semibold">To do</h2>
+            <ul className="card divide-y divide-line">
+              {todo.map(({ href, label, count }) => (
+                <li key={href}>
+                  <Link href={href} className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-canvas sm:px-5">
+                    <span>{label}</span>
+                    <span className={`font-medium tabular-nums ${count ? "text-wait" : "text-muted"}`}>{count || "None"}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section>
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-base font-semibold">My follow-ups for today</h2>
+              <Link href="/crm/follow-ups" className="link text-sm">All follow-ups</Link>
+            </div>
+            <FollowUpList rows={mine} templates={templates} hospital={hospital} empty="Nothing due for you today." />
+          </section>
+        </div>
 
         <div className="space-y-6">
           <section className="card p-5">
@@ -111,6 +141,20 @@ export default async function CrmPage() {
                 ))}
               </ul>
             )}
+          </section>
+
+          <section className="card p-5">
+            <h2 className="font-medium">Patient ratings</h2>
+            <p className="mt-1 text-sm text-muted">
+              {counts.rating.average === null ? "No ratings in the last 30 days." : <><span className="text-2xl font-semibold tracking-tight text-ink">{counts.rating.average.toFixed(1)}</span> of 5, from {counts.rating.total} in the last 30 days</>}
+            </p>
+            <Link href="/crm/feedback" className="link mt-2 inline-block text-sm">Feedback</Link>
+          </section>
+
+          <section className="card p-5">
+            <h2 className="font-medium">Website enquiry form</h2>
+            <p className="mt-1 mb-3 text-sm text-muted">Share this link on your website, Google page or Instagram. Answers come in as new enquiries.</p>
+            <div className="flex flex-wrap items-center gap-2"><CopyLink url={`${site}/enquire`} compact /><Link href="/enquire" target="_blank" className="button-quiet button-small">Open form</Link></div>
           </section>
         </div>
       </div>

@@ -6,15 +6,15 @@ import { FormMessage } from "@/components/form-message";
 import { savePatient } from "./actions";
 import { BLOOD_GROUPS, GENDER_LABELS, GENDERS } from "./format";
 
-type Props = { id?: string; initial?: Record<string, string>; maxDate: string; enquiryId?: string };
+type Props = { id?: string; initial?: Record<string, string>; maxDate: string; enquiryId?: string; referrers: { id: string; name: string }[] };
 
-export function PatientForm({ id, initial, maxDate, enquiryId }: Props) {
+export function PatientForm({ id, initial, maxDate, enquiryId, referrers }: Props) {
   const [state, action, pending] = useActionState(savePatient, undefined);
   const values = state?.values ?? initial ?? {};
   const duplicates = state?.duplicates;
 
   return (
-    <form action={action} className="card max-w-3xl space-y-8 p-5 sm:p-6">
+    <form action={action} className="card space-y-8 p-5 sm:p-6">
       {id && <input type="hidden" name="id" value={id} />}
       {enquiryId && <input type="hidden" name="enquiryId" value={enquiryId} />}
       <FormMessage error={state?.error} />
@@ -89,6 +89,25 @@ export function PatientForm({ id, initial, maxDate, enquiryId }: Props) {
         <label className="label sm:col-span-2">
           Front desk notes
           <textarea name="notes" rows={2} className="field" defaultValue={values.notes} />
+        </label>
+      </fieldset>
+
+      <fieldset className="space-y-4">
+        <legend className="mb-4 text-base font-semibold">Contact (optional)</legend>
+        <label className="label">
+          Referred by
+          <select key={values.referrerId} name="referrerId" className="field" defaultValue={values.referrerId ?? ""}>
+            <option value="">Nobody, or not known</option>
+            {referrers.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+          </select>
+        </label>
+        <label className="flex items-start gap-3">
+          <input key={`o${values.offers}`} type="checkbox" name="offers" value="yes" className="check mt-1" defaultChecked={values.offers === "yes"} />
+          <span>Agreed to get health camp and offer messages<span className="block text-sm text-muted">Tick only after asking the patient.</span></span>
+        </label>
+        <label className="flex items-start gap-3">
+          <input key={`n${values.noMessages}`} type="checkbox" name="noMessages" value="yes" className="check mt-1" defaultChecked={values.noMessages === "yes"} />
+          <span>Asked not to be messaged<span className="block text-sm text-muted">Stops reminders and all other WhatsApp and SMS from the CRM. You can still call.</span></span>
         </label>
       </fieldset>
 

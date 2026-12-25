@@ -7,7 +7,7 @@ import { changePassword } from "./actions";
 export function PasswordForm() {
   const [state, action, pending] = useActionState(changePassword, undefined);
   return (
-    <form action={action} className="max-w-sm space-y-4">
+    <form action={action} className="card space-y-4 p-5 sm:p-6">
       <FormMessage error={state?.error} />
       <label className="label">
         Current password

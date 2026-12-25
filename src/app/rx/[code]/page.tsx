@@ -25,7 +25,7 @@ export default async function PrescriptionPage({ params }: { params: Promise<{ c
       <ThemeToggle className="mb-2 ml-auto" />
       <main className="mx-auto max-w-3xl space-y-5">
         <div className="flex justify-end print:hidden">
-          <PrintButton />
+          <PrintButton label="Print prescription" />
         </div>
 
         <article className="card space-y-6 p-6 sm:p-8 print:rounded-none print:border-0 print:p-0">

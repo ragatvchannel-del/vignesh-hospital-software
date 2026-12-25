@@ -16,6 +16,7 @@ export const getSettings = async () =>
   {
     id: 1, name: "Vignesh Hospital", address: null, phone: null, email: null, gstEnabled: false, gstin: null, billFooter: null,
     onlineEnabled: false, onlineFeePaise: 0, upiId: null, upiName: null, upiQrLink: null,
+    autoReminders: false, autoReminderTemplate: null, autoFeedback: false, autoFeedbackTemplate: null,
   };
 
 const billRow = {

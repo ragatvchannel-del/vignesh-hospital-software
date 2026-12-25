@@ -1,4 +1,4 @@
-import { MessageCircle, MessageSquareText, NotebookPen, Phone, RefreshCw } from "lucide-react";
+import { Check, MessageCircle, MessageSquareText, NotebookPen, Phone, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import type { CrmActivityKind, EnquiryStatus, Role } from "@/generated/prisma/enums";
 import { patientNumber, formatPhone } from "@/features/patients/format";
@@ -14,19 +14,25 @@ const SECTIONS = [
   { href: "/crm/enquiries", label: "Enquiries", roles: null },
   { href: "/crm/follow-ups", label: "Follow-ups", roles: null },
   { href: "/crm/reminders", label: "Reminders", roles: null },
-  { href: "/crm/templates", label: "Message wording", roles: ["ADMIN"] },
+  { href: "/crm/recall", label: "Call back", roles: null },
+  { href: "/crm/feedback", label: "Feedback", roles: null },
+  { href: "/crm/complaints", label: "Complaints", roles: null },
+  { href: "/crm/campaigns", label: "Campaigns", roles: null },
+  { href: "/crm/referrals", label: "Referrals", roles: null },
+  { href: "/crm/reports", label: "Reports", roles: ["ADMIN"] },
+  { href: "/crm/templates", label: "Messages", roles: ["ADMIN"] },
 ] as const;
 
 export function CrmNav({ role, current, due = 0 }: { role: Role; current: string; due?: number }) {
   const sections = SECTIONS.filter((section) => !section.roles || (section.roles as readonly Role[]).includes(role));
   return (
-    <nav aria-label="CRM sections" className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+    <nav aria-label="CRM sections" className="no-scrollbar mb-6 flex overflow-x-auto overflow-y-hidden border-b border-line md:flex-wrap">
       {sections.map(({ href, label }) => (
         <Link
           key={href}
           href={href}
           aria-current={href === current ? "page" : undefined}
-          className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium ${
+          className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-2.5 py-2.5 text-sm md:px-2 xl:px-2.5 2xl:px-3.5 font-medium ${
             href === current ? "border-brand text-brand-dark" : "border-transparent text-muted hover:text-ink"
           }`}
         >
@@ -54,6 +60,20 @@ export function DueText({ day }: { day: string }) {
   return <span className="text-muted">{day === tomorrow ? "Tomorrow" : formatDay(day)}</span>;
 }
 
+/** When the last WhatsApp or SMS was sent, and by whom. */
+export function LastSent({ sent }: { sent?: { kind: CrmActivityKind; createdAt: Date; user: { name: string } } }) {
+  if (!sent) return <span className="text-sm text-muted">Not sent yet</span>;
+  return (
+    <span className="inline-flex items-center gap-1 text-sm text-brand-dark">
+      <Check size={14} className="shrink-0" aria-hidden />{ACTIVITY_LABELS[sent.kind]} sent by {sent.user.name}, {dbDayLabel(sent.createdAt)}
+    </span>
+  );
+}
+
+/** The round filter links above a list. */
+export const pillStyle = (on: boolean) =>
+  `rounded-full border px-3 py-1 text-sm ${on ? "border-brand bg-brand-soft font-medium text-brand-dark" : "border-line bg-surface text-muted hover:text-ink"}`;
+
 type Templates = Record<TemplateKey, string>;
 type Hospital = { hospital: string; phone: string };
 
@@ -76,7 +96,7 @@ export function FollowUpList({ rows, templates, hospital, showPerson = true, emp
         const person = personOf(row);
         const day = dbToDay(row.dueDate);
         const message = person && fillTemplate(row.purpose === "ENQUIRY" ? templates.ENQUIRY_THANKS : templates.FOLLOW_UP, {
-          ...hospital, name: person.name, purpose: PURPOSE_LABELS[row.purpose].toLowerCase(), interest: "your enquiry",
+          ...hospital, name: person.name, purpose: row.purpose === "RECALL" ? "next visit" : PURPOSE_LABELS[row.purpose].toLowerCase(), interest: "your enquiry",
         });
         return (
           <li key={row.id} className="px-4 py-4 sm:px-5">
@@ -100,7 +120,7 @@ export function FollowUpList({ rows, templates, hospital, showPerson = true, emp
             </div>
             <div className="mt-3 flex flex-wrap items-start gap-2">
               {person && message && (
-                <MessageButtons compact phone={person.phone} text={message} log={row.patient ? { patientId: row.patient.id } : { enquiryId: row.enquiry!.id }} />
+                <MessageButtons compact blocked={row.patient?.noMessages} phone={person.phone} text={message} log={row.patient ? { patientId: row.patient.id } : { enquiryId: row.enquiry!.id }} />
               )}
               <details className="group w-full sm:w-auto sm:flex-1">
                 <summary className="button button-small w-fit">Close follow-up</summary>

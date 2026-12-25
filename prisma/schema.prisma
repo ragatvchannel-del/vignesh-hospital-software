@@ -70,6 +70,11 @@ model User {
   emiPlansCancelled  EmiPlan[]        @relation("EmiPlanCancelledBy")
   mandatesMade       AutopayMandate[]
   paymentLinksMade   PaymentLink[]
+  complaintsMade     Complaint[]      @relation("ComplaintMadeBy")
+  complaintsOwned    Complaint[]      @relation("ComplaintAssignedTo")
+  complaintsResolved Complaint[]      @relation("ComplaintResolvedBy")
+  campaignsMade      Campaign[]
+  campaignSends      CampaignRecipient[]
 }
 
 model Session {
@@ -130,7 +135,18 @@ model Patient {
   crmActivities  CrmActivity[]
   onlineBookings OnlineBooking[]
   labOrders      LabOrder[]
+  /// Who sent this patient to the hospital.
+  referrerId     String?
+  referrer       Referrer?       @relation(fields: [referrerId], references: [id], onDelete: Restrict)
+  /// When the patient agreed to hear about health camps and offers. Empty means no.
+  offersAgreedAt DateTime?       @db.Timestamptz(3)
+  /// The patient asked not to be messaged at all.
+  noMessages     Boolean         @default(false)
+  feedbacks      Feedback[]
+  complaints     Complaint[]
+  campaigns      CampaignRecipient[]
 
+  @@index([referrerId])
   @@index([phone])
   @@index([name])
   @@index([createdAt])
@@ -217,6 +233,9 @@ model Appointment {
   onlineBooking OnlineBooking?
   prescription  Prescription?
   labOrders     LabOrder[]
+  feedback      Feedback?
+  complaints    Complaint[]
+  autoMessages  AutoMessage[]
 
   @@unique([doctorId, date, token])
   @@index([date, status])
@@ -244,6 +263,11 @@ model HospitalSettings {
   /// UPI IDs, such as Paytm QR ones, refuse payments with the amount filled
   /// in; with this set, patients scan the same QR and type the amount.
   upiQrLink      String?
+  /// Automatic WhatsApp through Wati. Each uses a template approved by WhatsApp.
+  autoReminders         Boolean @default(false)
+  autoReminderTemplate  String?
+  autoFeedback          Boolean @default(false)
+  autoFeedbackTemplate  String?
 }
 
 enum Department {
@@ -612,10 +636,13 @@ model Enquiry {
   updatedAt    DateTime        @updatedAt @db.Timestamptz(3)
   followUps    FollowUp[]
   activities   CrmActivity[]
+  referrerId   String?
+  referrer     Referrer?       @relation(fields: [referrerId], references: [id], onDelete: Restrict)
 
   @@index([status, createdAt])
   @@index([phone])
   @@index([createdAt])
+  @@index([referrerId])
 }
 
 enum FollowUpPurpose {
@@ -624,6 +651,8 @@ enum FollowUpPurpose {
   LAB_REPORT
   BILL_DUE
   GENERAL
+  MISSED_VISIT
+  RECALL
 }
 
 enum FollowUpStatus {
@@ -684,6 +713,8 @@ model CrmActivity {
   /// Set for bill reminders.
   billId        String?
   bill          Bill?           @relation(fields: [billId], references: [id], onDelete: Restrict)
+  complaintId   String?
+  complaint     Complaint?      @relation(fields: [complaintId], references: [id], onDelete: Restrict)
   userId        String
   user          User            @relation(fields: [userId], references: [id], onDelete: Restrict)
   createdAt     DateTime        @default(now()) @db.Timestamptz(3)
@@ -692,6 +723,8 @@ model CrmActivity {
   @@index([patientId, createdAt])
   @@index([appointmentId])
   @@index([billId])
+  @@index([complaintId, createdAt])
+  @@index([createdAt])
 }
 
 /// A message the hospital sends often. Missing rows use the built-in wording.
@@ -699,6 +732,154 @@ model MessageTemplate {
   key       String   @id
   body      String
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+enum ReferrerKind {
+  DOCTOR
+  HOSPITAL
+  PATIENT
+  STAFF
+  CAMP
+  OTHER
+}
+
+/// A person or place that sends patients to the hospital. Switched off, never deleted.
+model Referrer {
+  id        String       @id @default(cuid())
+  name      String
+  kind      ReferrerKind
+  phone     String?
+  note      String?
+  active    Boolean      @default(true)
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  patients  Patient[]
+  enquiries Enquiry[]
+}
+
+/// What a patient said about one visit, through a private link.
+model Feedback {
+  id            String      @id @default(cuid())
+  /// The secret part of the feedback link.
+  code          String      @unique
+  appointmentId String      @unique
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  patientId     String
+  patient       Patient     @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  /// When the link was sent.
+  askedAt       DateTime?   @db.Timestamptz(3)
+  /// 1 to 5. Empty until the patient answers.
+  rating        Int?
+  comment       String?
+  submittedAt   DateTime?   @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  complaint     Complaint?
+
+  @@index([submittedAt])
+  @@index([patientId])
+}
+
+enum ComplaintArea {
+  DOCTOR
+  STAFF
+  WAITING
+  BILLING
+  CLEANLINESS
+  PHARMACY
+  LAB
+  OTHER
+}
+
+enum ComplaintStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+/// A problem someone told the hospital about, tracked until it is solved.
+model Complaint {
+  id            String          @id @default(cuid())
+  /// Shown as CP-0001.
+  number        Int             @unique @default(autoincrement())
+  name          String
+  phone         String
+  area          ComplaintArea
+  details       String
+  status        ComplaintStatus @default(OPEN)
+  patientId     String?
+  patient       Patient?        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  appointmentId String?
+  appointment   Appointment?    @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  /// Set when a low rating opened it.
+  feedbackId    String?         @unique
+  feedback      Feedback?       @relation(fields: [feedbackId], references: [id], onDelete: Restrict)
+  assignedToId  String?
+  assignedTo    User?           @relation("ComplaintAssignedTo", fields: [assignedToId], references: [id], onDelete: Restrict)
+  /// How it was solved.
+  resolution    String?
+  resolvedAt    DateTime?       @db.Timestamptz(3)
+  resolvedById  String?
+  resolvedBy    User?           @relation("ComplaintResolvedBy", fields: [resolvedById], references: [id], onDelete: Restrict)
+  madeById      String
+  madeBy        User            @relation("ComplaintMadeBy", fields: [madeById], references: [id], onDelete: Restrict)
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+  activities    CrmActivity[]
+
+  @@index([status, createdAt])
+  @@index([patientId])
+}
+
+/// One message to a chosen group of patients who agreed to such messages.
+model Campaign {
+  id         String              @id @default(cuid())
+  name       String
+  body       String
+  /// The group that was chosen, in words.
+  audience   String
+  madeById   String
+  madeBy     User                @relation(fields: [madeById], references: [id], onDelete: Restrict)
+  createdAt  DateTime            @default(now()) @db.Timestamptz(3)
+  recipients CampaignRecipient[]
+}
+
+model CampaignRecipient {
+  campaignId String
+  campaign   Campaign  @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  patientId  String
+  patient    Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  sentAt     DateTime? @db.Timestamptz(3)
+  sentById   String?
+  sentBy     User?     @relation(fields: [sentById], references: [id], onDelete: Restrict)
+
+  @@id([campaignId, patientId])
+  @@index([patientId])
+}
+
+enum AutoMessageKind {
+  REMINDER
+  FEEDBACK
+}
+
+enum AutoMessageStatus {
+  /// Claimed by a run. Staying here means the run stopped midway, so it is never sent twice.
+  SENDING
+  /// Wati accepted it. That is not proof of delivery.
+  ACCEPTED
+  FAILED
+}
+
+/// A WhatsApp message the software sent by itself.
+model AutoMessage {
+  id            String            @id @default(cuid())
+  kind          AutoMessageKind
+  appointmentId String
+  appointment   Appointment       @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  phone         String
+  status        AutoMessageStatus @default(SENDING)
+  error         String?
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@unique([kind, appointmentId])
+  @@index([createdAt])
 }
 
 enum VisitMode {

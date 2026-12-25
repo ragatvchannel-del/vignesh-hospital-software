@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Patient" };
 export default async function PatientPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireModule("patients");
   const isDoctor = user.role === "DOCTOR";
-  const patient = await db.patient.findUnique({ where: { id: (await params).id } });
+  const patient = await db.patient.findUnique({ where: { id: (await params).id }, include: { referrer: { select: { name: true } } } });
   if (!patient) notFound();
   const visits = await db.appointment.findMany({
     where: { patientId: patient.id },
@@ -47,6 +47,8 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
     ["Blood group", patient.bloodGroup],
     ["Address", patient.address],
     ["Front desk notes", patient.notes],
+    ["Referred by", patient.referrer?.name],
+    ["Messages", patient.noMessages ? "Asked not to be messaged" : patient.offersAgreedAt ? "Agreed to health camp and offer messages" : null],
   ].filter((row): row is [string, string] => Boolean(row[1]));
 
   return (

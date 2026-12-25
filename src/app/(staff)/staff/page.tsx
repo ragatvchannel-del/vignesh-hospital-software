@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CenteredPage } from "@/components/centered-page";
 import { PageHeader } from "@/components/page-header";
 import { ROLE_LABELS } from "@/config/roles";
 import { AddStaffForm, EditStaffForms } from "@/features/staff/staff-forms";
@@ -17,7 +18,7 @@ export default async function StaffPage() {
   });
 
   return (
-    <div className="max-w-4xl">
+    <CenteredPage width="wide">
       <PageHeader title="Staff">The role decides which pages a person can open.</PageHeader>
       <section className="mb-10 card p-5">
         <h2 className="mb-4 text-base font-semibold">Add a staff member</h2>
@@ -52,6 +53,6 @@ export default async function StaffPage() {
           </li>
         ))}
       </ul>
-    </div>
+    </CenteredPage>
   );
 }

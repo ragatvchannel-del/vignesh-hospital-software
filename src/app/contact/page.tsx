@@ -19,6 +19,10 @@ export default async function ContactPage() {
         <ContactDetails hospital={hospital} />
       </Part>
 
+      <Part title="Ask us a question">
+        <p><Link href="/enquire" className="link">Send an enquiry</Link> and our staff will call you back.</p>
+      </Part>
+
       <Part title="Online consultations">
         <ul>
           <li><Link href="/book" className="link">Book an online video consultation</Link></li>

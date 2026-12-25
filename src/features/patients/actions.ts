@@ -37,6 +37,9 @@ const schema = z.object({
   bloodGroup: z.union([z.literal("").transform(() => null), z.enum(BLOOD_GROUPS)]),
   allergies: optionalText(300),
   notes: optionalText(1000),
+  referrerId: z.string().max(50).transform((v) => v || null),
+  offers: z.enum(["yes", ""]),
+  noMessages: z.enum(["yes", ""]),
 });
 
 export async function savePatient(_: PatientFormState, form: FormData): Promise<PatientFormState> {
@@ -44,17 +47,24 @@ export async function savePatient(_: PatientFormState, form: FormData): Promise<
   const values = Object.fromEntries(Object.keys(schema.shape).map((key) => [key, String(form.get(key) ?? "")]));
   const parsed = schema.safeParse(values);
   if (!parsed.success) return { error: parsed.error.issues[0].message, values };
-  const { age, dateOfBirth, ...details } = parsed.data;
+  const { age, dateOfBirth, offers, noMessages, ...details } = parsed.data;
   if (!dateOfBirth && !age) return { error: "Enter the date of birth or the age.", values };
 
   const id = String(form.get("id") ?? "");
   const before = id ? await db.patient.findUnique({ where: { id } }) : null;
   if (id && !before) return { error: "This patient could not be found.", values };
 
+  if (details.referrerId && !(await db.referrer.findUnique({ where: { id: details.referrerId } }))) return { error: "Choose who referred them from the list.", values };
+
   let dob = dateOfBirth ? dayToDb(dateOfBirth) : dayToDb(`${Number(today().slice(0, 4)) - Number(age)}${today().slice(4).replace("-02-29", "-02-28")}`);
   // Saving other details must not move an approximate date each time.
   if (!dateOfBirth && before?.dobEstimated && yearsOld(before.dateOfBirth) === Number(age)) dob = before.dateOfBirth;
-  const data = { ...details, dateOfBirth: dob, dobEstimated: !dateOfBirth };
+  const data = {
+    ...details, dateOfBirth: dob, dobEstimated: !dateOfBirth,
+    noMessages: noMessages === "yes",
+    // Keep the day they first agreed; asking for no messages also ends it.
+    offersAgreedAt: offers === "yes" && noMessages !== "yes" ? (before?.offersAgreedAt ?? new Date()) : null,
+  };
 
   if (!before && form.get("confirmNew") !== "yes") {
     const matches = await db.patient.findMany({
@@ -75,6 +85,7 @@ export async function savePatient(_: PatientFormState, form: FormData): Promise<
     const snapshot = (p: typeof saved) => ({
       name: p.name, gender: p.gender, dateOfBirth: dbToDay(p.dateOfBirth), phone: p.phone, altPhone: p.altPhone,
       address: p.address, bloodGroup: p.bloodGroup, allergies: p.allergies, notes: p.notes,
+      referrerId: p.referrerId, offers: Boolean(p.offersAgreedAt), noMessages: p.noMessages,
     });
     await writeAudit(tx, {
       userId: user.id,

@@ -17,6 +17,8 @@ export async function convertEnquiry(
   const enquiry = await tx.enquiry.findUnique({ where: { id: enquiryId } });
   if (!enquiry || enquiry.status === "CONVERTED") return;
   await tx.enquiry.update({ where: { id: enquiry.id }, data: { status: "CONVERTED", patientId: patient.id, lostReason: null } });
+  // Whoever referred the enquiry also referred the patient.
+  if (enquiry.referrerId) await tx.patient.updateMany({ where: { id: patient.id, referrerId: null }, data: { referrerId: enquiry.referrerId } });
   // Open follow-ups now also show on the patient's record.
   await tx.followUp.updateMany({ where: { enquiryId: enquiry.id, status: "OPEN" }, data: { patientId: patient.id } });
   await tx.crmActivity.create({

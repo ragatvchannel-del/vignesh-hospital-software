@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { CenteredPage } from "@/components/centered-page";
 import { PageHeader } from "@/components/page-header";
 import { removeLeave } from "@/features/appointments/actions";
 import { HoursForm, LeaveForm } from "@/features/appointments/hours-form";
@@ -27,7 +28,7 @@ export default async function DoctorHoursPage({ params }: { params: Promise<{ do
   );
 
   return (
-    <>
+    <CenteredPage width="split">
       <PageHeader title={doctor.name}>Weekly hours and leave</PageHeader>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <HoursForm doctorId={doctor.id} speciality={doctor.speciality ?? ""} hours={hours} />
@@ -55,6 +56,6 @@ export default async function DoctorHoursPage({ params }: { params: Promise<{ do
           <LeaveForm doctorId={doctor.id} minDate={now} />
         </section>
       </div>
-    </>
+    </CenteredPage>
   );
 }
