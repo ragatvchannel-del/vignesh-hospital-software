@@ -28,7 +28,7 @@ export default async function ContactPage() {
       </Part>
 
       <Part title="In an emergency">
-        <p className="rounded-md bg-danger-soft px-4 py-3 font-medium text-danger">
+        <p className="rounded-lg bg-danger-soft px-4 py-3 font-medium text-danger">
           Do not use online consultation for an emergency. Call 108 or go to the nearest hospital at once.
         </p>
       </Part>

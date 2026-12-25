@@ -9,7 +9,7 @@ export function Mark({ className = "size-7" }: { className?: string }) {
       width={80}
       height={80}
       unoptimized
-      className={`${className} shrink-0 rounded-md bg-white`}
+      className={`${className} shrink-0 rounded-lg bg-white ring-1 ring-line`}
     />
   );
 }

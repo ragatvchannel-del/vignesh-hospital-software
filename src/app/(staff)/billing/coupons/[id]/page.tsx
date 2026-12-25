@@ -50,7 +50,7 @@ export default async function CouponPage({ params, searchParams }: Props) {
       <PageHeader title={coupon.code}>
         {coupon.title}: {offerText(coupon)}. <Link href="/billing/coupons" className="link">All coupons</Link>
       </PageHeader>
-      {added && <p className="mb-5 rounded-md bg-brand-soft px-4 py-3 text-sm text-brand-dark">Coupon created. Share it with customers below.</p>}
+      {added && <p className="mb-5 rounded-lg bg-brand-soft px-4 py-3 text-sm text-brand-dark">Coupon created. Share it with customers below.</p>}
 
       <div className="grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="space-y-6">
@@ -64,13 +64,13 @@ export default async function CouponPage({ params, searchParams }: Props) {
             </dl>
           </section>
           <section className="card space-y-3 p-5">
-            <h2 className="text-lg font-medium">Share</h2>
+            <h2 className="text-base font-semibold">Share</h2>
             <ShareCoupon message={message} phone={coupon.phone} />
           </section>
         </div>
         <div className="min-w-0 space-y-6">
           <section className="card p-5 sm:p-6">
-            <h2 className="mb-4 text-lg font-medium">Change coupon</h2>
+            <h2 className="mb-4 text-base font-semibold">Change coupon</h2>
             <CouponForm
               today={today()}
               used={uses > 0}
@@ -84,7 +84,7 @@ export default async function CouponPage({ params, searchParams }: Props) {
         </div>
       </div>
       <section className="mt-6">
-        <h2 className="mb-3 text-lg font-medium">Bills with this coupon ({bills.length})</h2>
+        <h2 className="mb-3 text-base font-semibold">Bills with this coupon ({bills.length})</h2>
         {bills.length === 0 ? <p className="card p-8 text-center text-muted">Not used yet.</p> : <BillList bills={bills} />}
       </section>
     </>

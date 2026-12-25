@@ -47,7 +47,7 @@ export default async function RemindersPage({ searchParams }: Props) {
       <section className="mb-8">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-lg font-medium">Appointments {dayName} ({appointments.length})</h2>
+            <h2 className="text-base font-semibold">Appointments {dayName} ({appointments.length})</h2>
             {appointments.length > 0 && (
               <p className={`text-sm ${unsent ? "text-wait" : "text-brand-dark"}`}>{unsent ? `${unsent} still to remind` : "Everyone has been reminded"}</p>
             )}
@@ -86,7 +86,7 @@ export default async function RemindersPage({ searchParams }: Props) {
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-medium">Bills with money due ({bills.length})</h2>
+        <h2 className="mb-3 text-base font-semibold">Bills with money due ({bills.length})</h2>
         {bills.length === 0 ? (
           <p className="card p-8 text-center text-muted">No unpaid bills with a phone number.</p>
         ) : (

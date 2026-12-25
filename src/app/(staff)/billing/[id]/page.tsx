@@ -123,7 +123,7 @@ export default async function BillPage({ params, searchParams }: { params: Promi
         </PageHeader>
       </div>
 
-      {done && <p className="mb-5 rounded-md bg-brand-soft px-4 py-3 text-sm text-brand-dark print:hidden">{done}</p>}
+      {done && <p className="mb-5 rounded-lg bg-brand-soft px-4 py-3 text-sm text-brand-dark print:hidden">{done}</p>}
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] print:block">
         <article className="card p-5 sm:p-8 print:border-0 print:p-0 print:text-[10.5pt]">
           <header className="flex flex-wrap justify-between gap-5 border-b-2 border-brand pb-5 print:flex-nowrap">
@@ -134,14 +134,14 @@ export default async function BillPage({ params, searchParams }: { params: Promi
               {bill.gstin && <p className="text-sm">GSTIN: {bill.gstin}</p>}
             </div>
             <div className="sm:text-right print:text-right">
-              <p className="text-lg font-medium">{title}</p>
+              <p className="text-base font-semibold">{title}</p>
               <p className="text-sm tabular-nums">No. {number}</p>
               <p className="text-sm">{dbDayLabel(bill.createdAt)}</p>
             </div>
           </header>
 
           {bill.cancelledAt && (
-            <p className="mt-5 rounded-md border border-danger bg-danger-soft px-4 py-3 text-danger">
+            <p className="mt-5 rounded-lg border border-danger bg-danger-soft px-4 py-3 text-danger">
               <strong>CANCELLED</strong> on {dbDayLabel(bill.cancelledAt)} by {bill.cancelledBy?.name}: {bill.cancelReason}
             </p>
           )}
@@ -246,18 +246,18 @@ export default async function BillPage({ params, searchParams }: { params: Promi
           )}
           {plan && progress && (
             <section className="card p-5">
-              <h2 className="text-lg font-medium">Instalment plan</h2>
+              <h2 className="text-base font-semibold">Instalment plan</h2>
               <p className="mt-1 text-sm text-muted">
                 {progress.paidCount} of {progress.rows.length} paid. Made by {plan.madeBy.name} on {dbDayLabel(plan.createdAt)}.
               </p>
               {progress.complete ? (
-                <p className="mt-3 rounded-md bg-brand-soft px-3 py-2 text-sm text-brand-dark">All instalments are paid.</p>
+                <p className="mt-3 rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand-dark">All instalments are paid.</p>
               ) : progress.overduePaise > 0 ? (
-                <p className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
+                <p className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
                   {formatMoney(progress.overduePaise)} overdue ({progress.overdueCount} {progress.overdueCount === 1 ? "instalment" : "instalments"}).
                 </p>
               ) : progress.next && (
-                <p className="mt-3 rounded-md bg-wait-soft px-3 py-2 text-sm text-wait">
+                <p className="mt-3 rounded-lg bg-wait-soft px-3 py-2 text-sm text-wait">
                   Next: {formatMoney(progress.next.owingPaise)} on {formatDay(progress.next.dueOn)}.
                 </p>
               )}
@@ -298,7 +298,7 @@ export default async function BillPage({ params, searchParams }: { params: Promi
             </p>
           )}
           <section className="card p-5">
-            <h2 className="text-lg font-medium">Payments</h2>
+            <h2 className="text-base font-semibold">Payments</h2>
             {bill.payments.length === 0 && <p className="mt-2 text-sm text-muted">Nothing paid yet.</p>}
             <ul className="mt-2 divide-y divide-line">
               {bill.payments.map((payment) => (

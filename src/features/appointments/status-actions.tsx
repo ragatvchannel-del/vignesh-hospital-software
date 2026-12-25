@@ -57,7 +57,7 @@ export function NotesForm({ id, diagnosis, doctorNotes }: { id: string; diagnosi
   const values = state?.values ?? { diagnosis, doctorNotes };
   return (
     <form action={action} className="card space-y-4 p-5">
-      <h2 className="text-lg font-medium">Doctor&apos;s notes</h2>
+      <h2 className="text-base font-semibold">Doctor&apos;s notes</h2>
       <p className="text-sm text-muted">Only doctors can see these.</p>
       <input type="hidden" name="id" value={id} />
       <FormMessage error={state?.error} success={state?.success} />

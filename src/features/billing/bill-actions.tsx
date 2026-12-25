@@ -17,7 +17,7 @@ export function PaymentForm({ id, duePaise, suggestedPaise = duePaise }: { id: s
   const [state, action, pending] = useActionState(addPayment, undefined);
   return (
     <form action={action} className="card space-y-4 p-5">
-      <h2 className="text-lg font-medium">{formatMoney(duePaise)} due</h2>
+      <h2 className="text-base font-semibold">{formatMoney(duePaise)} due</h2>
       {suggestedPaise !== duePaise && <p className="-mt-2 text-sm text-muted">{formatMoney(suggestedPaise)} is the instalment to collect now. Any amount up to the full due can be taken.</p>}
       <input type="hidden" name="id" value={id} />
       <div className="grid grid-cols-2 gap-3">

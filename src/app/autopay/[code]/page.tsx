@@ -2,6 +2,7 @@ import { CheckCircle2, Clock } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Mark } from "@/components/mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { syncMandate } from "@/features/billing/autopay";
 import { ApproveAutopayButton, RefreshSoon } from "@/features/billing/autopay-forms";
 import { isLiveMandate } from "@/features/billing/autopay-rules";
@@ -54,7 +55,8 @@ export default async function AutopayApprovalPage({ params, searchParams }: Prop
   const status = mandate.status;
 
   return (
-    <div className="min-h-dvh bg-canvas px-4 py-8 sm:py-12">
+    <div className="min-h-dvh bg-canvas px-4 pt-3 pb-8 sm:pb-12">
+      <ThemeToggle className="mb-2 ml-auto" />
       <main className="mx-auto max-w-lg space-y-6">
         <div className="flex items-center gap-3">
           <Mark />
@@ -74,27 +76,27 @@ export default async function AutopayApprovalPage({ params, searchParams }: Prop
           </div>
 
           {status === "ACTIVE" ? (
-            <p className="flex items-start gap-2 rounded-md bg-brand-soft px-3 py-2.5 text-sm text-brand-dark">
+            <p className="flex items-start gap-2 rounded-lg bg-brand-soft px-3 py-2.5 text-sm text-brand-dark">
               <CheckCircle2 size={18} aria-hidden className="mt-0.5 shrink-0" />
               <span>AutoPay is on. {open[0] ? `The next debit is ${formatMoney(open[0].owingPaise)} on ${formatDay(open[0].dueOn)}.` : "All instalments are paid."}</span>
             </p>
           ) : status === "BANK_APPROVAL_PENDING" ? (
-            <p className="flex items-start gap-2 rounded-md bg-wait-soft px-3 py-2.5 text-sm text-wait">
+            <p className="flex items-start gap-2 rounded-lg bg-wait-soft px-3 py-2.5 text-sm text-wait">
               <Clock size={18} aria-hidden className="mt-0.5 shrink-0" />Your bank is approving it. This page will show when it is on.
               {tries < 15 && <RefreshSoon href={`/autopay/${code}?back=1&n=${tries + 1}`} />}
             </p>
           ) : status === "INITIALIZED" && back && tries < 15 && !progress.complete ? (
-            <p className="flex items-start gap-2 rounded-md bg-wait-soft px-3 py-2.5 text-sm text-wait">
+            <p className="flex items-start gap-2 rounded-lg bg-wait-soft px-3 py-2.5 text-sm text-wait">
               <Clock size={18} aria-hidden className="mt-0.5 shrink-0" />Checking with your bank. This page updates by itself.
               <RefreshSoon href={`/autopay/${code}?back=1&n=${tries + 1}`} />
             </p>
           ) : status === "INITIALIZED" && !progress.complete ? (
             <>
-              {back && <p className="rounded-md bg-wait-soft px-3 py-2 text-sm text-wait">AutoPay is not approved yet. You can try again.</p>}
+              {back && <p className="rounded-lg bg-wait-soft px-3 py-2 text-sm text-wait">AutoPay is not approved yet. You can try again.</p>}
               <ApproveAutopayButton sessionId={mandate.sessionId} mode={gatewayMode()} maxLabel={formatMoney(mandate.maxPaise)} />
             </>
           ) : (
-            <p className="rounded-md bg-neutral-soft px-3 py-2.5 text-sm">
+            <p className="rounded-lg bg-neutral-soft px-3 py-2.5 text-sm">
               {progress.complete ? "All instalments are paid. Thank you." : "This AutoPay link is no longer active. Please contact the hospital for a new one, or pay at the counter."}
             </p>
           )}
@@ -102,7 +104,7 @@ export default async function AutopayApprovalPage({ params, searchParams }: Prop
           {open.length > 0 && (
             <div>
               <h2 className="text-sm font-medium">Instalments still to pay</h2>
-              <ul className="mt-2 divide-y divide-line rounded-md border border-line text-sm tabular-nums">
+              <ul className="mt-2 divide-y divide-line rounded-lg border border-line text-sm tabular-nums">
                 {open.map((row) => (
                   <li key={row.number} className="flex justify-between gap-3 px-3 py-2">
                     <span>{row.number}. {formatDay(row.dueOn)}</span>

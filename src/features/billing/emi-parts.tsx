@@ -13,7 +13,7 @@ const STATE_STYLES: Record<InstalmentState, string> = {
 };
 
 export function InstalmentBadge({ state }: { state: InstalmentState }) {
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap print:border print:border-line ${STATE_STYLES[state]}`}>{INSTALMENT_LABELS[state]}</span>;
+  return <span className={`badge print:border print:border-line ${STATE_STYLES[state]}`}>{INSTALMENT_LABELS[state]}</span>;
 }
 
 /** The schedule as printed on the bill: every instalment, its date, and how much of it is paid. */

@@ -28,13 +28,13 @@ export function HoursForm({ doctorId, speciality, hours }: Props) {
         const current = hours[session] ?? DEFAULTS[session];
         return (
           <fieldset key={session}>
-            <legend className="text-lg font-medium">{SESSION_LABELS[session]}</legend>
+            <legend className="text-base font-semibold">{SESSION_LABELS[session]}</legend>
             <p className="mt-1 mb-3 text-sm text-muted">Leave every day unticked if the doctor does not work this session.</p>
             <div className="flex flex-wrap gap-2">
               {WEEKDAYS.map((name, index) => (
                 <label
                   key={name}
-                  className="flex h-10 cursor-pointer items-center gap-2 rounded-md border border-control px-3 text-sm has-checked:border-brand has-checked:bg-brand-soft has-checked:font-medium"
+                  className="flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-control px-3 text-sm has-checked:border-brand has-checked:bg-brand-soft has-checked:font-medium"
                 >
                   <input type="checkbox" name={`${session}.weekdays`} value={index} defaultChecked={current.weekdays.includes(index)} className="check" />
                   {name}

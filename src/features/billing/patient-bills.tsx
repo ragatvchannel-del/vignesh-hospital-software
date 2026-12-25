@@ -10,7 +10,7 @@ export function PatientBills({ bills, newHref }: { bills: BillRow[]; newHref?: s
   return (
     <section className="card">
       <header className="flex items-center justify-between gap-3 px-5 py-4">
-        <h2 className="text-lg font-medium">Bills</h2>
+        <h2 className="text-base font-semibold">Bills</h2>
         {newHref && <Link href={newHref} className="button-quiet button-small"><Plus size={16} aria-hidden />Make bill</Link>}
       </header>
       {bills.length === 0 ? (

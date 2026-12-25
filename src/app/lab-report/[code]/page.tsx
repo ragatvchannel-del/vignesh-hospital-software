@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme-toggle";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSettings } from "@/features/billing/queries";
@@ -14,7 +15,8 @@ export default async function LabReportPage({ params }: { params: Promise<{ code
   if (!order) notFound();
 
   return (
-    <div className="min-h-dvh bg-canvas px-4 py-8 print:bg-white print:p-0">
+    <div className="min-h-dvh bg-canvas px-4 pt-3 pb-8 print:bg-white print:p-0">
+      <ThemeToggle className="mb-2 ml-auto" />
       <main className="mx-auto max-w-3xl space-y-5">
         <div className="flex justify-end print:hidden">
           <PrintButton label="Print report" />

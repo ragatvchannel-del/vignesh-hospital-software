@@ -31,7 +31,7 @@ export async function PatientFollowUps({ patientId, userId, appointmentId, defau
   return (
     <section>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-medium">Follow-ups ({open.length} open)</h2>
+        <h2 className="text-base font-semibold">Follow-ups ({open.length} open)</h2>
         <Link href="/crm/follow-ups" className="link text-sm">All follow-ups</Link>
       </div>
       <div className="space-y-4">

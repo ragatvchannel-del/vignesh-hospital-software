@@ -44,7 +44,7 @@ export default async function NewLabOrderPage({ searchParams }: Props) {
         {!visit && <Link href="/lab/new" className="link">Choose someone else</Link>}
       </PageHeader>
       {patient.allergies && (
-        <p className="mb-5 rounded-md bg-danger-soft px-4 py-3 text-danger"><strong>Disease:</strong> {patient.allergies}</p>
+        <p className="mb-5 rounded-lg bg-danger-soft px-4 py-3 text-danger"><strong>Disease:</strong> {patient.allergies}</p>
       )}
       {tests.length === 0 ? (
         <p className="card p-8 text-center text-muted">

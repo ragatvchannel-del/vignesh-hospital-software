@@ -22,7 +22,7 @@ export function DeskBookingActions({ bookingId, upiReference, online }: { bookin
 
       <details className="text-sm">
         <summary className="w-fit py-1 font-medium text-muted hover:text-ink">Problem or cancel</summary>
-        <div className="mt-2 space-y-3 rounded-md border border-line bg-canvas p-3">
+        <div className="mt-2 space-y-3 rounded-lg border border-line bg-canvas p-3">
           <form action={problemAction} className="space-y-2">
             <input type="hidden" name="bookingId" value={bookingId} />
             <label className="label text-xs">

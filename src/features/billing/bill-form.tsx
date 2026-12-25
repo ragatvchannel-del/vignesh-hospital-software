@@ -155,7 +155,7 @@ export function BillForm({ requestKey, patientId, appointmentId, departments, se
             <legend className="label mb-1.5">Department</legend>
             <div className="flex flex-wrap gap-2">
               {departments.map((option) => (
-                <label key={option} className="flex h-10 cursor-pointer items-center rounded-md border border-control px-4 text-sm has-checked:border-brand has-checked:bg-brand-soft has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
+                <label key={option} className="flex h-10 cursor-pointer items-center rounded-lg border border-control px-4 text-sm has-checked:border-brand has-checked:bg-brand-soft has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
                   <input
                     type="radio"
                     name="department"
@@ -247,7 +247,7 @@ export function BillForm({ requestKey, patientId, appointmentId, departments, se
               <button
                 type="button"
                 aria-label={`Remove ${line.name}`}
-                className="flex size-10 items-center justify-center justify-self-end rounded-md text-danger hover:bg-danger-soft"
+                className="flex size-10 items-center justify-center justify-self-end rounded-lg text-danger hover:bg-danger-soft"
                 onClick={() => setLines(lines.filter((item) => item.key !== line.key))}
               >
                 <Trash2 size={18} aria-hidden />
@@ -260,7 +260,7 @@ export function BillForm({ requestKey, patientId, appointmentId, departments, se
       <div className="card space-y-5 p-5 sm:p-6 xl:sticky xl:top-24">
         {coupon ? (
           <div className="space-y-2">
-            <div className="flex items-start justify-between gap-3 rounded-md bg-brand-soft px-3 py-2.5 text-sm text-brand-dark">
+            <div className="flex items-start justify-between gap-3 rounded-lg bg-brand-soft px-3 py-2.5 text-sm text-brand-dark">
               <p>
                 <span className="flex items-center gap-1.5 font-semibold"><TicketPercent size={16} aria-hidden />{coupon.code}</span>
                 <span className="block">{coupon.title}: {offerText(coupon)}</span>
@@ -269,7 +269,7 @@ export function BillForm({ requestKey, patientId, appointmentId, departments, se
                 <X size={16} aria-hidden />
               </button>
             </div>
-            {offer?.problem && <p className="rounded-md bg-wait-soft px-3 py-2 text-sm text-wait">{offer.problem}</p>}
+            {offer?.problem && <p className="rounded-lg bg-wait-soft px-3 py-2 text-sm text-wait">{offer.problem}</p>}
           </div>
         ) : (
           <div className="space-y-2">
@@ -287,7 +287,7 @@ export function BillForm({ requestKey, patientId, appointmentId, departments, se
               </label>
               <button type="button" className="button-quiet" onClick={applyCoupon} disabled={checking}>{checking ? "Checking…" : "Apply"}</button>
             </div>
-            {couponError && <p className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{couponError}</p>}
+            {couponError && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{couponError}</p>}
           </div>
         )}
         {canManage && !coupon && (
@@ -329,7 +329,7 @@ export function BillForm({ requestKey, patientId, appointmentId, departments, se
           )}
         </div>
         {paidPaise !== null && paidPaise < bill.totalPaise && (
-          <p className="rounded-md bg-wait-soft px-3 py-2 text-sm text-wait">{formatMoney(bill.totalPaise - paidPaise)} will stay due.</p>
+          <p className="rounded-lg bg-wait-soft px-3 py-2 text-sm text-wait">{formatMoney(bill.totalPaise - paidPaise)} will stay due.</p>
         )}
         <FormMessage error={problem ?? state?.error} />
         {state?.savedBillId && <Link href={`/billing/${state.savedBillId}`} className="link text-sm">Open the saved bill</Link>}

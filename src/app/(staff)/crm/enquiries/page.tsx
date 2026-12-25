@@ -50,7 +50,7 @@ export default async function EnquiriesPage({ searchParams }: Props) {
               key={option}
               href={link({ status: option === "OPEN" ? undefined : option })}
               aria-current={option === tab ? "page" : undefined}
-              className={`rounded-full border px-3 py-1 text-sm ${option === tab ? "border-brand bg-brand-soft font-medium text-brand-dark" : "border-line bg-white text-muted hover:text-ink"}`}
+              className={`rounded-full border px-3 py-1 text-sm ${option === tab ? "border-brand bg-brand-soft font-medium text-brand-dark" : "border-line bg-surface text-muted hover:text-ink"}`}
             >
               {tabLabel(option)}
             </Link>
@@ -69,7 +69,7 @@ export default async function EnquiriesPage({ searchParams }: Props) {
         </form>
       </div>
 
-      <h2 className="mb-3 text-lg font-medium">
+      <h2 className="mb-3 text-base font-semibold">
         {query ? `Matching "${query}"` : `${tabLabel(tab)} enquiries`}{mine && ", looked after by me"} ({rows.length === LIST_SHOWN ? `latest ${LIST_SHOWN}` : rows.length})
       </h2>
       {rows.length === 0 ? (

@@ -16,7 +16,7 @@ const BADGE: Record<LabOrderStatus, string> = {
 };
 
 export function LabBadge({ status }: { status: LabOrderStatus }) {
-  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap ${BADGE[status]}`}>{STATUS_LABELS[status]}</span>;
+  return <span className={`badge ${BADGE[status]}`}>{STATUS_LABELS[status]}</span>;
 }
 
 export function LabNav({ current, showTests }: { current: "/lab" | "/lab/tests"; showTests: boolean }) {
@@ -81,7 +81,7 @@ export function LabOrdersCard({ rows, newHref }: { rows: OrderRow[]; newHref?: s
   return (
     <section className="card">
       <header className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5 pb-3">
-        <h2 className="flex items-center gap-2 text-lg font-medium"><FlaskConical size={18} aria-hidden className="text-brand" />Lab tests ({rows.length})</h2>
+        <h2 className="flex items-center gap-2 text-base font-semibold"><FlaskConical size={18} aria-hidden className="text-brand" />Lab tests ({rows.length})</h2>
         {newHref && <Link href={newHref} className="button-quiet button-small"><Plus size={15} aria-hidden />Order lab tests</Link>}
       </header>
       {rows.length === 0 ? (
@@ -127,7 +127,7 @@ export function LabReport({ order, settings }: { order: FullOrder; settings: Set
         </div>
       </header>
 
-      <dl className="grid gap-3 rounded-md bg-canvas px-4 py-3 text-sm sm:grid-cols-3 print:bg-transparent print:px-0">
+      <dl className="grid gap-3 rounded-lg bg-canvas px-4 py-3 text-sm sm:grid-cols-3 print:bg-transparent print:px-0">
         <div><dt className="text-muted">Patient</dt><dd className="font-medium">{patient.name}</dd></div>
         <div><dt className="text-muted">UHID</dt><dd className="font-medium">{patientNumber(patient.number)}</dd></div>
         <div><dt className="text-muted">Age / Gender</dt><dd className="font-medium">{formatAge(patient.dateOfBirth)}, {GENDER_LABELS[patient.gender]}</dd></div>

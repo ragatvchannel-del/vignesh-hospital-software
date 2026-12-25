@@ -9,5 +9,5 @@ const TONES: Record<CouponStatus, string> = {
 };
 
 export function CouponBadge({ status }: { status: CouponStatus }) {
-  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap ${TONES[status]}`}>{COUPON_STATUS_LABELS[status]}</span>;
+  return <span className={`badge ${TONES[status]}`}>{COUPON_STATUS_LABELS[status]}</span>;
 }

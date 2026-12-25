@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Mark } from "@/components/mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { sessionsOn } from "@/features/appointments/queries";
 import { formatMoney } from "@/features/billing/money";
 import { getSettings } from "@/features/billing/queries";
@@ -20,7 +21,8 @@ export default async function PublicBookPage({ searchParams }: Props) {
 
   if (!settings.onlineEnabled) {
     return (
-      <div className="min-h-dvh bg-canvas px-4 py-12">
+      <div className="min-h-dvh bg-canvas px-4 pt-3 pb-12">
+        <ThemeToggle className="mb-2 ml-auto" />
         <main className="mx-auto max-w-lg space-y-5">
           <div className="flex items-center gap-3"><Mark /><span className="text-lg font-semibold">{settings.name}</span></div>
           <div className="card space-y-3 p-6">
@@ -45,7 +47,8 @@ export default async function PublicBookPage({ searchParams }: Props) {
   const feeLabel = settings.onlineFeePaise === 0 ? "Free" : formatMoney(settings.onlineFeePaise);
 
   return (
-    <div className="min-h-dvh bg-canvas px-4 py-8 sm:py-12">
+    <div className="min-h-dvh bg-canvas px-4 pt-3 pb-8 sm:pb-12">
+      <ThemeToggle className="mb-2 ml-auto" />
       <main className="mx-auto max-w-2xl space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -92,7 +95,7 @@ export default async function PublicBookPage({ searchParams }: Props) {
                     feeLabel={feeLabel}
                   />
                 ) : (
-                  <p className="rounded-md bg-wait-soft px-4 py-3 text-sm text-wait">
+                  <p className="rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">
                     {selectedDoctor.name} {availability.onLeave ? "is on leave" : "has no sessions"} on{" "}
                     {formatDay(day, { weekday: "long", day: "numeric", month: "long" })}. Try another day.
                   </p>

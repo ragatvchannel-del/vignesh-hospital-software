@@ -12,7 +12,7 @@ const STYLES: Record<AppointmentStatus, string> = {
 
 export function StatusBadge({ status }: { status: AppointmentStatus }) {
   return (
-    <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap ${STYLES[status]}`}>
+    <span className={`badge ${STYLES[status]}`}>
       {STATUS_LABELS[status]}
     </span>
   );

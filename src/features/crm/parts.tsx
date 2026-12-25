@@ -39,7 +39,7 @@ export function CrmNav({ role, current, due = 0 }: { role: Role; current: string
 }
 
 export function EnquiryBadge({ status }: { status: EnquiryStatus }) {
-  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap ${STATUS_STYLES[status]}`}>{STATUS_LABELS[status]}</span>;
+  return <span className={`badge ${STATUS_STYLES[status]}`}>{STATUS_LABELS[status]}</span>;
 }
 
 /** "Overdue by 3 days", "Today", "Tomorrow" or the date. */
@@ -104,7 +104,7 @@ export function FollowUpList({ rows, templates, hospital, showPerson = true, emp
               )}
               <details className="group w-full sm:w-auto sm:flex-1">
                 <summary className="button button-small w-fit">Close follow-up</summary>
-                <div className="mt-3 max-w-md rounded-md border border-line p-3">
+                <div className="mt-3 max-w-md rounded-lg border border-line p-3">
                   <CloseFollowUpForm id={row.id} minDate={now} />
                 </div>
               </details>

@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme-toggle";
 import { CalendarDays, FileText, Video } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -53,7 +54,8 @@ export default async function JoinCallPage({ params, searchParams }: Props) {
   const upi = locked && visit.feeStatus === "UNPAID" ? upiPayment(settings, visit.feePaise ?? 0, visitRef(code)) : null;
 
   return (
-    <div className="min-h-dvh bg-canvas px-4 py-10">
+    <div className="min-h-dvh bg-canvas px-4 pt-3 pb-10">
+      <ThemeToggle className="mb-2 ml-auto" />
       <main className="mx-auto max-w-lg space-y-6">
         <div className="flex items-center gap-3">
           <Mark />
@@ -104,17 +106,17 @@ export default async function JoinCallPage({ params, searchParams }: Props) {
           </dl>
 
           {cancelled ? (
-            <p className="rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
+            <p className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
               This appointment has been cancelled.
               {settings.phone && ` Call ${settings.phone} if you need help.`}
             </p>
           ) : locked ? (
             <div className="space-y-5">
               {visit.feeProblem && (
-                <p className="rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">{visit.feeProblem}</p>
+                <p className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">{visit.feeProblem}</p>
               )}
               {visit.feeStatus === "CHECKING" ? (
-                <p className="rounded-md bg-wait-soft px-4 py-3 text-sm text-wait">
+                <p className="rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">
                   We have received your UPI reference (<strong>{visit.feeUtr}</strong>). The hospital desk will check it.
                   Refresh this page after a few minutes: the Join button appears once your payment is confirmed.
                 </p>
@@ -125,7 +127,7 @@ export default async function JoinCallPage({ params, searchParams }: Props) {
                     <p className="text-sm text-muted">The video call opens here once the consultation fee is paid.</p>
                   </div>
                   {backFromGateway && (
-                    <p className="rounded-md bg-wait-soft px-4 py-3 text-sm text-wait">
+                    <p className="rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">
                       The payment is not complete yet. If money was taken from your account, wait a minute and refresh this page; it unlocks by itself once the payment reaches us. Otherwise, try again.
                     </p>
                   )}
@@ -136,7 +138,7 @@ export default async function JoinCallPage({ params, searchParams }: Props) {
                     </UpiPayBox>
                   )}
                   {!gatewayReady() && !upi && (
-                    <p className="rounded-md bg-wait-soft px-4 py-3 text-sm text-wait">
+                    <p className="rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">
                       Online payment is not set up yet.{settings.phone && ` Please call ${settings.phone} to pay the fee.`}
                     </p>
                   )}
@@ -155,7 +157,7 @@ export default async function JoinCallPage({ params, searchParams }: Props) {
               </p>
             </div>
           ) : (
-            <p className="rounded-md bg-wait-soft px-4 py-3 text-sm text-wait">
+            <p className="rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">
               Video calling is not available right now.
               {settings.phone && ` Please call ${settings.phone}.`}
             </p>

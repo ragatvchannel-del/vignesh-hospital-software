@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme-toggle";
 import { CheckCircle2, Clock } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -53,7 +54,8 @@ export default async function PayLinkPage({ params, searchParams }: Props) {
   const failed = attempt !== null && attempt !== "PENDING" && attempt !== "SUCCESS";
 
   return (
-    <div className="min-h-dvh bg-canvas px-4 py-8 sm:py-12">
+    <div className="min-h-dvh bg-canvas px-4 pt-3 pb-8 sm:pb-12">
+      <ThemeToggle className="mb-2 ml-auto" />
       <main className="mx-auto max-w-lg space-y-6">
         <div className="flex items-center gap-3">
           <Mark />
@@ -70,19 +72,19 @@ export default async function PayLinkPage({ params, searchParams }: Props) {
           </div>
 
           {link.status === "PAID" ? (
-            <p className="flex items-start gap-2 rounded-md bg-brand-soft px-3 py-2.5 text-sm text-brand-dark">
+            <p className="flex items-start gap-2 rounded-lg bg-brand-soft px-3 py-2.5 text-sm text-brand-dark">
               <CheckCircle2 size={18} aria-hidden className="mt-0.5 shrink-0" />
               <span>Payment received{link.paidWith && ` (${link.paidWith})`}. Thank you.</span>
             </p>
           ) : usable && back && !failed && tries < 15 ? (
-            <p className="flex items-start gap-2 rounded-md bg-wait-soft px-3 py-2.5 text-sm text-wait">
+            <p className="flex items-start gap-2 rounded-lg bg-wait-soft px-3 py-2.5 text-sm text-wait">
               <Clock size={18} aria-hidden className="mt-0.5 shrink-0" />
               <span>Checking your payment. This page updates by itself. If you did not finish paying, you can try again below in a moment.</span>
               <RefreshSoon href={`/pay/${code}?back=1&n=${tries + 1}`} />
             </p>
           ) : usable ? (
             <>
-              {back && <p className="rounded-md bg-wait-soft px-3 py-2 text-sm text-wait">The payment did not go through. You can try again.</p>}
+              {back && <p className="rounded-lg bg-wait-soft px-3 py-2 text-sm text-wait">The payment did not go through. You can try again.</p>}
               <PayLinkButton sessionId={link.sessionId} mode={gatewayMode()} amountLabel={formatMoney(link.amountPaise)} />
               <ul className="space-y-1 text-xs text-muted">
                 <li>Pay by credit or debit card, UPI or net banking on Cashfree&apos;s secure page.</li>
@@ -95,14 +97,14 @@ export default async function PayLinkPage({ params, searchParams }: Props) {
               </ul>
             </>
           ) : (
-            <p className="rounded-md bg-neutral-soft px-3 py-2.5 text-sm">
+            <p className="rounded-lg bg-neutral-soft px-3 py-2.5 text-sm">
               This payment link is no longer active. Please contact the hospital for a new one, or pay at the counter.
             </p>
           )}
 
           <div>
             <h2 className="text-sm font-medium">Your bill</h2>
-            <ul className="mt-2 divide-y divide-line rounded-md border border-line text-sm">
+            <ul className="mt-2 divide-y divide-line rounded-lg border border-line text-sm">
               {bill.items.map((item) => (
                 <li key={item.id} className="flex justify-between gap-3 px-3 py-2">
                   <span className="min-w-0 break-words">{item.name}</span>

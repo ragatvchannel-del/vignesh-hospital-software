@@ -48,7 +48,7 @@ export default async function LeavePage({ searchParams }: Props) {
         </p>
       )}
 
-      <h2 className="mb-3 text-lg font-medium">Waiting for a decision ({pending.length})</h2>
+      <h2 className="mb-3 text-base font-semibold">Waiting for a decision ({pending.length})</h2>
       {pending.length === 0 ? (
         <p className="card mb-8 p-8 text-center text-muted">No requests are waiting.</p>
       ) : (
@@ -64,7 +64,7 @@ export default async function LeavePage({ searchParams }: Props) {
         </ul>
       )}
 
-      <h2 className="mb-3 text-lg font-medium">Decided and withdrawn</h2>
+      <h2 className="mb-3 text-base font-semibold">Decided and withdrawn</h2>
       {decided.length === 0 ? (
         <p className="card p-8 text-center text-muted">Nothing yet.</p>
       ) : (

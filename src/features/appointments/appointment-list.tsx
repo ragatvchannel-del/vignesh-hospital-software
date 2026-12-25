@@ -35,7 +35,7 @@ export function AppointmentList({ rows, day, today }: Props) {
                   </span>
                 )}
                 {!closed && feeBlocksJoin(feeStatus) && feeStatus && (
-                  <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${FEE_STYLES[feeStatus]}`}>{FEE_LABELS[feeStatus]}</span>
+                  <span className={`badge ${FEE_STYLES[feeStatus]}`}>{FEE_LABELS[feeStatus]}</span>
                 )}
               </div>
               <p className="text-sm break-words text-muted">

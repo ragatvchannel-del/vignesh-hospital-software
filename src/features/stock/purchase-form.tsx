@@ -131,7 +131,7 @@ export function PurchaseForm({ suppliers, items, today }: { suppliers: Option[];
                 <button
                   type="button"
                   aria-label={`Remove ${item.name}`}
-                  className="flex size-10 items-center justify-center justify-self-end rounded-md text-danger hover:bg-danger-soft"
+                  className="flex size-10 items-center justify-center justify-self-end rounded-lg text-danger hover:bg-danger-soft"
                   onClick={() => setLines(lines.filter((other) => other.key !== line.key))}
                 >
                   <Trash2 size={18} aria-hidden />

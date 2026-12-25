@@ -17,7 +17,7 @@ export function Panel({ title, icon: Icon, link, empty, children }: Props) {
   return (
     <section className="group/panel card flex min-w-0 flex-col">
       <header className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5 pb-3">
-        <h2 className="flex items-center gap-2.5 text-lg font-medium">
+        <h2 className="flex items-center gap-2.5 text-base font-semibold">
           {!empty && <Icon size={20} aria-hidden className={`shrink-0 text-brand ${SPIN}`} />}
           {title}
         </h2>

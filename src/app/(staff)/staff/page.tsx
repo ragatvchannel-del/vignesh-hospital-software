@@ -20,10 +20,10 @@ export default async function StaffPage() {
     <div className="max-w-4xl">
       <PageHeader title="Staff">The role decides which pages a person can open.</PageHeader>
       <section className="mb-10 card p-5">
-        <h2 className="mb-4 text-lg font-medium">Add a staff member</h2>
+        <h2 className="mb-4 text-base font-semibold">Add a staff member</h2>
         <AddStaffForm />
       </section>
-      <h2 className="mb-3 text-lg font-medium">Staff accounts ({staff.length})</h2>
+      <h2 className="mb-3 text-base font-semibold">Staff accounts ({staff.length})</h2>
       <ul className="divide-y divide-line card">
         {staff.map((person) => (
           <li key={person.id} className="px-5 py-4">
@@ -43,7 +43,7 @@ export default async function StaffPage() {
               <p className="mt-2 text-sm text-muted">This is you.</p>
             ) : (
               <details className="mt-2">
-                <summary className="w-fit py-1 text-sm text-brand underline underline-offset-4">
+                <summary className="w-fit py-1 text-sm font-medium text-brand">
                   Change {person.name}&apos;s account
                 </summary>
                 <EditStaffForms id={person.id} role={person.role} active={person.active} />

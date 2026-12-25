@@ -108,7 +108,7 @@ export default async function AppointmentPage({ params, searchParams }: Props) {
   const onlineCard = visit.mode === "ONLINE" && (
     <section className="card space-y-4 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-lg font-medium">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
           <Video size={18} aria-hidden className="text-brand" />
           Online consultation
         </h2>
@@ -118,7 +118,7 @@ export default async function AppointmentPage({ params, searchParams }: Props) {
       </div>
 
       {!ready && (
-        <p className="rounded-md bg-wait-soft px-3 py-2 text-sm text-wait">
+        <p className="rounded-lg bg-wait-soft px-3 py-2 text-sm text-wait">
           Add DAILY_API_KEY and DAILY_DOMAIN to .env to start video calls.
         </p>
       )}
@@ -127,10 +127,10 @@ export default async function AppointmentPage({ params, searchParams }: Props) {
         <div className="space-y-3 border-b border-line pb-4">
           <p className="flex flex-wrap items-center gap-2 text-sm">
             Consultation fee <strong>{feeLabel}</strong>
-            <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${FEE_STYLES[visit.feeStatus]}`}>{FEE_LABELS[visit.feeStatus]}</span>
+            <span className={`badge ${FEE_STYLES[visit.feeStatus]}`}>{FEE_LABELS[visit.feeStatus]}</span>
           </p>
           {feeDue && <p className="text-sm text-muted">The patient&apos;s join link asks for the fee first; they can join once it is paid or you choose no fee.</p>}
-          {visit.feeProblem && <p className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">Note to patient: {visit.feeProblem}</p>}
+          {visit.feeProblem && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">Note to patient: {visit.feeProblem}</p>}
           {feeDue && DESK_ROLES.includes(user.role) && (
             <VisitFeeDesk
               appointmentId={visit.id}
@@ -170,15 +170,15 @@ export default async function AppointmentPage({ params, searchParams }: Props) {
         <Link href={`/patients/${patient.id}`} className="link">Open patient record</Link>
       </PageHeader>
       {feeDone && (
-        <p className="mb-5 rounded-md bg-brand-soft px-4 py-3 text-sm text-brand-dark" role="status">{feeDone}</p>
+        <p className="mb-5 rounded-lg bg-brand-soft px-4 py-3 text-sm text-brand-dark" role="status">{feeDone}</p>
       )}
       {justBookedOnline && visit.mode === "ONLINE" && (
-        <p className="mb-5 rounded-md bg-brand-soft px-4 py-3 text-sm text-brand-dark">
+        <p className="mb-5 rounded-lg bg-brand-soft px-4 py-3 text-sm text-brand-dark">
           Online consultation booked. Send the patient&apos;s join link below via WhatsApp or SMS.
         </p>
       )}
       {patient.allergies && (
-        <p className="mb-5 rounded-md bg-danger-soft px-4 py-3 text-danger"><strong>Disease:</strong> {patient.allergies}</p>
+        <p className="mb-5 rounded-lg bg-danger-soft px-4 py-3 text-danger"><strong>Disease:</strong> {patient.allergies}</p>
       )}
       <div className="grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="card space-y-5 p-5">

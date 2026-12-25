@@ -10,7 +10,7 @@ export function BillStatus({ bill }: { bill: { cancelledAt: Date | null; totalPa
     : bill.paidPaise >= bill.totalPaise
       ? ["Paid", "bg-brand-soft text-brand-dark"]
       : [`${formatMoney(bill.totalPaise - bill.paidPaise)} due`, "bg-wait-soft text-wait"];
-  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap ${style}`}>{label}</span>;
+  return <span className={`badge ${style}`}>{label}</span>;
 }
 
 export function BillList({ bills }: { bills: BillRow[] }) {

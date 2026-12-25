@@ -27,7 +27,7 @@ export function BookingForm({ patientId, doctorId, date, isToday, sessions, canO
             return (
               <label
                 key={session}
-                className={`flex items-start gap-3 rounded-md border border-control p-4 has-checked:border-brand has-checked:bg-brand-soft ${full ? "opacity-60" : "cursor-pointer"}`}
+                className={`flex items-start gap-3 rounded-lg border border-control p-4 has-checked:border-brand has-checked:bg-brand-soft ${full ? "opacity-60" : "cursor-pointer"}`}
               >
                 <input type="radio" name="session" value={session} defaultChecked={session === firstFree} disabled={full} className="check mt-1" required />
                 <span>

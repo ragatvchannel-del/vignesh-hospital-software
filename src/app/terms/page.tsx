@@ -27,7 +27,7 @@ export default async function TermsPage() {
       </Part>
 
       <Part title="2. Not for emergencies">
-        <p className="rounded-md bg-danger-soft px-4 py-3 font-medium text-danger">
+        <p className="rounded-lg bg-danger-soft px-4 py-3 font-medium text-danger">
           Online consultation is not suitable for medical emergencies. In an emergency, such as chest pain, difficulty in
           breathing, severe bleeding, unconsciousness or a serious injury, call 108 or go to the nearest hospital at once.
         </p>

@@ -37,7 +37,7 @@ export async function PayLinkCard({ billId, links, ready, roomPaise, suggestedPa
 
   return (
     <section className="card p-5">
-      <h2 className="flex items-center gap-2 text-lg font-medium"><CreditCard size={18} aria-hidden />Card EMI and online payment</h2>
+      <h2 className="flex items-center gap-2 text-base font-semibold"><CreditCard size={18} aria-hidden />Card EMI and online payment</h2>
       <p className="mt-1 text-sm text-muted">
         Send the customer a secure Cashfree page. They pay by card, card EMI, UPI or net banking. With card EMI their bank pays the hospital in full and collects monthly from them.
       </p>
@@ -51,7 +51,7 @@ export async function PayLinkCard({ billId, links, ready, roomPaise, suggestedPa
           {qr && (
             // A data URL made on the server; next/image adds nothing here.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={qr} alt="QR code of the payment link" width={180} height={180} className="mx-auto rounded-md border border-line" />
+            <img src={qr} alt="QR code of the payment link" width={180} height={180} className="mx-auto rounded-lg border border-line" />
           )}
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
             <CopyLink url={url} label="Copy payment link" />
@@ -65,7 +65,7 @@ export async function PayLinkCard({ billId, links, ready, roomPaise, suggestedPa
       )}
 
       {links.filter((l) => l.problem).map((l) => (
-        <p key={l.id} className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{l.problem}</p>
+        <p key={l.id} className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{l.problem}</p>
       ))}
 
       {links.length > 0 && (

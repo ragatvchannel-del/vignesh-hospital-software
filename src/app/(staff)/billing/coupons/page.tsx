@@ -23,7 +23,7 @@ export default async function CouponsPage() {
         Discount codes customers show at the counter. <Link href="/billing" className="link">Back to billing</Link>
       </PageHeader>
 
-      <h2 className="mb-3 text-lg font-medium">All coupons ({coupons.length})</h2>
+      <h2 className="mb-3 text-base font-semibold">All coupons ({coupons.length})</h2>
       {coupons.length === 0 ? (
         <p className="card mb-8 p-8 text-center text-muted">No coupons yet. Create the first one below.</p>
       ) : (
@@ -60,7 +60,7 @@ export default async function CouponsPage() {
       )}
 
       <section className="card p-5 sm:p-6">
-        <h2 className="mb-4 text-lg font-medium">Create a coupon</h2>
+        <h2 className="mb-4 text-base font-semibold">Create a coupon</h2>
         <CouponForm today={today()} />
       </section>
     </>

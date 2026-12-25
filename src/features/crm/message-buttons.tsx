@@ -23,7 +23,7 @@ export function MessageButtons({ phone, text, log, compact = false }: { phone: s
         target="_blank"
         rel="noreferrer"
         onClick={() => record("WHATSAPP")}
-        className={`button-quiet ${size} border-[#25D366]/40 text-[#128C7E] hover:border-[#25D366]`}
+        className={`button-quiet ${size} text-whatsapp hover:border-whatsapp`}
       >
         <MessageCircle size={16} aria-hidden />WhatsApp
       </a>

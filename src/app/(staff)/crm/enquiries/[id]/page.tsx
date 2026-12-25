@@ -73,7 +73,7 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
       <CrmNav role={user.role} current="/crm/enquiries" due={due} />
 
       {enquiry.patient && (
-        <p className="mb-5 rounded-md bg-brand-soft px-4 py-3 text-brand-dark">
+        <p className="mb-5 rounded-lg bg-brand-soft px-4 py-3 text-brand-dark">
           Registered as <Link href={`/patients/${enquiry.patient.id}`} className="font-medium underline underline-offset-4">{enquiry.patient.name}, {patientNumber(enquiry.patient.number)}</Link>.
         </p>
       )}
@@ -121,7 +121,7 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
 
         <div className="space-y-6">
           <section>
-            <h2 className="mb-3 text-lg font-medium">Follow-ups ({open.length} open)</h2>
+            <h2 className="mb-3 text-base font-semibold">Follow-ups ({open.length} open)</h2>
             <div className="space-y-4">
               {open.length > 0 && <FollowUpList rows={open} templates={templates} hospital={hospital} showPerson={false} empty="" />}
               {enquiry.status !== "LOST" && (
@@ -144,7 +144,7 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
           </section>
 
           <section>
-            <h2 className="mb-3 text-lg font-medium">History</h2>
+            <h2 className="mb-3 text-base font-semibold">History</h2>
             <div className="card">
               <div className="border-b border-line p-4 sm:p-5"><ActivityForm enquiryId={enquiry.id} /></div>
               <Timeline items={activities} />

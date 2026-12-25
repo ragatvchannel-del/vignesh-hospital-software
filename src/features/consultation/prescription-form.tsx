@@ -52,7 +52,7 @@ export function PrescriptionForm({
     <form action={action} onReset={(event) => event.preventDefault()} className="card space-y-5 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-medium">Prescription</h2>
+          <h2 className="text-base font-semibold">Prescription</h2>
           <p className="text-sm text-muted">Share the saved link with the patient to view or print.</p>
         </div>
         {rxPath && (
@@ -73,7 +73,7 @@ export function PrescriptionForm({
 
       <div className="space-y-3">
         {items.map((item, index) => (
-          <div key={index} className="grid gap-3 rounded-md border border-line p-3 sm:grid-cols-[minmax(0,1.6fr)_7rem_9.5rem_6rem_auto]">
+          <div key={index} className="grid gap-3 rounded-lg border border-line p-3 sm:grid-cols-[minmax(0,1.6fr)_7rem_9.5rem_6rem_auto]">
             <label className="label text-xs">
               Medicine
               <input
@@ -178,7 +178,7 @@ export function PrescriptionForm({
               )}
               target="_blank"
               rel="noreferrer"
-              className="button-quiet border-[#25D366]/40 text-[#128C7E] hover:border-[#25D366]"
+              className="button-quiet text-whatsapp hover:border-whatsapp"
             >
               <MessageCircle size={16} aria-hidden />Send on WhatsApp
             </a>

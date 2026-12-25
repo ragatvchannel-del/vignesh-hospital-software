@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Vignesh Hospital",
     start_url: "/dashboard",
     display: "standalone",
-    background_color: "#f4f6f5",
+    background_color: "#f6f8f7",
     theme_color: "#0f6653",
     icons: [
       { src: "/app-icon-192.png", sizes: "192x192", type: "image/png" },

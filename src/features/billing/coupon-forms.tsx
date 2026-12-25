@@ -40,7 +40,7 @@ export function CouponForm({ coupon, used = false, today }: { coupon?: CouponVal
     <form action={action} onReset={keepValues} className="space-y-5">
       {coupon && <input type="hidden" name="id" value={coupon.id} />}
       {used && (
-        <p className="rounded-md bg-wait-soft px-3 py-2 text-sm text-wait">
+        <p className="rounded-lg bg-wait-soft px-3 py-2 text-sm text-wait">
           This coupon has been used, so its code and discount stay as they are. You can still change the dates, limits and departments, or switch it off.
         </p>
       )}
@@ -59,7 +59,7 @@ export function CouponForm({ coupon, used = false, today }: { coupon?: CouponVal
         <legend className="label mb-1.5">Discount</legend>
         <div className="flex flex-wrap gap-2">
           {(["PERCENT", "FLAT"] as const).map((option) => (
-            <label key={option} className="flex h-10 cursor-pointer items-center rounded-md border border-control px-4 text-sm has-checked:border-brand has-checked:bg-brand-soft has-checked:font-medium has-disabled:cursor-not-allowed has-disabled:opacity-60">
+            <label key={option} className="flex h-10 cursor-pointer items-center rounded-lg border border-control px-4 text-sm has-checked:border-brand has-checked:bg-brand-soft has-checked:font-medium has-disabled:cursor-not-allowed has-disabled:opacity-60">
               <input type="radio" name="kind" value={option} className="sr-only" checked={kind === option} disabled={used && kind !== option} onChange={() => setKind(option)} />
               {option === "PERCENT" ? "Percent off" : "Rupees off"}
             </label>
@@ -125,7 +125,7 @@ export function ShareCoupon({ message, phone }: { message: string; phone: string
   const number = tenDigits(typed);
   return (
     <div className="space-y-3">
-      <p className="rounded-md bg-canvas px-3 py-2 text-sm">{message}</p>
+      <p className="rounded-lg bg-canvas px-3 py-2 text-sm">{message}</p>
       <div className="flex flex-wrap items-end gap-2">
         <CopyLink url={message} label="Copy message" compact />
         {!phone && (
@@ -139,7 +139,7 @@ export function ShareCoupon({ message, phone }: { message: string; phone: string
             href={whatsappLink(number, message)}
             target="_blank"
             rel="noreferrer"
-            className="button-quiet button-small border-[#25D366]/40 text-[#128C7E] hover:border-[#25D366]"
+            className="button-quiet button-small text-whatsapp hover:border-whatsapp"
           >
             <MessageCircle size={15} aria-hidden />Send on WhatsApp
           </a>

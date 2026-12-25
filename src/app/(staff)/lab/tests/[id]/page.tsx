@@ -25,7 +25,7 @@ export default async function LabTestPage({ params, searchParams }: Props) {
       <PageHeader title={test.service.name}>
         <Link href="/lab/tests" className="link">All lab tests</Link>
       </PageHeader>
-      {added && <p className="mb-5 rounded-md bg-brand-soft px-4 py-3 text-sm text-brand-dark">Test added. It can be ordered now.</p>}
+      {added && <p className="mb-5 rounded-lg bg-brand-soft px-4 py-3 text-sm text-brand-dark">Test added. It can be ordered now.</p>}
       <section className="card p-5 sm:p-6">
         <TestForm
           test={{

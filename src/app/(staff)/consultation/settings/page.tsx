@@ -49,7 +49,7 @@ export default async function ConsultationSettingsPage() {
           <OnlineSettingsForm settings={settings} />
 
           <section className="card p-5 sm:p-6">
-            <h2 className="text-lg font-medium">Doctors available online</h2>
+            <h2 className="text-base font-semibold">Doctors available online</h2>
             <p className="mt-1 mb-4 text-sm text-muted">
               Only ticked doctors appear on the public booking page. Their weekly hours and leave apply automatically.
             </p>

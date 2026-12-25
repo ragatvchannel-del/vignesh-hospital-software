@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Mark } from "@/components/mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { getSettings } from "@/features/billing/queries";
 import { FindBookingForm } from "@/features/consultation/find-form";
 import { PublicFooter } from "@/features/legal/parts";
@@ -10,7 +11,8 @@ export const metadata: Metadata = { title: "Find my booking", robots: { index: f
 export default async function FindBookingPage() {
   const settings = await getSettings();
   return (
-    <div className="min-h-dvh bg-canvas px-4 py-8 sm:py-12">
+    <div className="min-h-dvh bg-canvas px-4 pt-3 pb-8 sm:pb-12">
+      <ThemeToggle className="mb-2 ml-auto" />
       <main className="mx-auto max-w-lg space-y-6">
         <div className="flex items-center gap-3">
           <Mark />

@@ -1,30 +1,83 @@
 @import "tailwindcss";
 
+/* Dark is for screens only: bills, prescriptions and reports always print light. */
+@custom-variant dark {
+  @media screen {
+    &:where([data-theme="dark"], [data-theme="dark"] *) {
+      @slot;
+    }
+  }
+}
+
 @theme {
-  --color-canvas: #f3f6f5;
+  /* Neutral greys carry the page; the hospital green is the only accent. */
+  --color-canvas: #f6f8f7;
   --color-surface: #ffffff;
-  --color-ink: #14201d;
-  --color-muted: #566560;
-  --color-line: #dbe3e0;
-  --color-control: #84938e;
+  --color-ink: #17211e;
+  --color-muted: #5a6763;
+  --color-line: #e4e9e7;
+  --color-control: #84918d;
   --color-brand: #0f6653;
   --color-brand-dark: #0a4a3c;
-  --color-brand-soft: #e0efea;
+  --color-brand-soft: #eaf4f1;
+  --color-on-brand: #ffffff;
   --color-pine: #0b352d;
-  --color-pine-light: #174c41;
-  --color-pine-text: #c5dad4;
   --color-danger: #a82a20;
-  --color-danger-soft: #fbe9e7;
+  --color-danger-soft: #fdf0ee;
   --color-wait: #7a4b00;
-  --color-wait-soft: #fdf0d5;
+  --color-wait-soft: #fdf5e3;
   --color-info: #1d4f91;
-  --color-info-soft: #e4eefb;
-  --color-neutral-soft: #e9eeec;
+  --color-info-soft: #eef4fc;
+  --color-neutral-soft: #eff2f1;
+  --color-whatsapp: #0f766a;
+  --shadow-card: 0 1px 2px rgb(16 32 28 / 0.04), 0 1px 3px rgb(16 32 28 / 0.03);
+}
+
+:root {
+  color-scheme: light;
+  /* Dashboard stages, checked for colour-blind readers on each background. */
+  --stage-seen: #1a8a6f;
+  --stage-doctor: #4a86d8;
+  --stage-waiting: #d08a1d;
+  --stage-booked: #c6cfcc;
+  --stage-missed: #7d8986;
+}
+
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-canvas: #0f1513;
+    --color-surface: #18201d;
+    --color-ink: #e6ecea;
+    --color-muted: #a3b0ac;
+    --color-line: #2b3632;
+    --color-control: #6f7e79;
+    /* In dark, green text and buttons get lighter, and "brand-dark" is the stronger, brighter step. */
+    --color-brand: #52b799;
+    --color-brand-dark: #86d5bd;
+    --color-brand-soft: #18342c;
+    --color-on-brand: #06201a;
+    --color-pine: #0c2a24;
+    --color-danger: #f39a90;
+    --color-danger-soft: #3b211e;
+    --color-wait: #ecbf6c;
+    --color-wait-soft: #35290f;
+    --color-info: #95bcf3;
+    --color-info-soft: #1c2c43;
+    --color-neutral-soft: #25302c;
+    --color-whatsapp: #5fd08a;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+    --stage-seen: #1f9c7d;
+    --stage-doctor: #4a86d8;
+    --stage-waiting: #c98518;
+    --stage-booked: #56645f;
+    --stage-missed: #8c9995;
+  }
 }
 
 @theme inline {
   /* Nirmala UI covers Tamil and Hindi names on Windows. */
-  --font-sans: var(--font-plex), "Nirmala UI", system-ui, sans-serif;
+  --font-sans: var(--font-geist), "Nirmala UI", system-ui, sans-serif;
 }
 
 @layer base {
@@ -44,26 +97,57 @@
   summary {
     cursor: pointer;
   }
+  thead th {
+    @apply text-xs font-medium;
+  }
 }
 
 @layer components {
   .card {
-    @apply rounded-lg border border-line bg-surface;
+    @apply rounded-xl border border-line bg-surface shadow-card print:shadow-none;
+  }
+  /* Rows light up on hover, so the first and last ones follow the card's corners. */
+  ul.card > li:first-child,
+  ul.card > li:first-child > :is(a, details),
+  ul.card > li:first-child > details > summary {
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+  }
+  ul.card > li:last-child,
+  ul.card > li:last-child > :is(a, details),
+  ul.card > li:last-child > details:not([open]) > summary,
+  ul.card > li:last-child > details > div:last-child,
+  .card > ul:last-child,
+  .card > ul:last-child > li:last-child,
+  .card > ul:last-child > li:last-child > a {
+    border-bottom-left-radius: inherit;
+    border-bottom-right-radius: inherit;
   }
   .label {
     @apply block text-sm font-medium;
   }
   .field {
-    @apply mt-1.5 h-10 w-full rounded-md border border-control bg-surface px-3 text-base font-normal sm:text-sm;
+    @apply mt-1.5 h-10 w-full rounded-lg border border-control bg-surface px-3 text-base font-normal transition-shadow placeholder:text-muted/80 sm:text-sm;
+  }
+  .field:focus-visible {
+    @apply border-brand ring-3 ring-brand/15;
+    outline: 1px solid var(--color-brand);
+    outline-offset: -1px;
   }
   textarea.field {
     @apply h-auto py-2;
   }
+  select.field {
+    @apply appearance-none truncate pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235a6763' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+  }
   .button {
-    @apply inline-flex h-10 items-center justify-center gap-2 rounded-md bg-brand px-4 text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-brand-dark disabled:opacity-60;
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium whitespace-nowrap text-on-brand shadow-xs transition-colors hover:bg-brand-dark disabled:opacity-60;
   }
   .button-quiet {
-    @apply inline-flex h-10 items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 text-sm font-medium whitespace-nowrap transition-colors hover:border-control disabled:opacity-60;
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-medium whitespace-nowrap shadow-xs transition-colors hover:border-control hover:bg-canvas disabled:opacity-60;
   }
   .button-small {
     @apply h-9 px-3;
@@ -73,6 +157,28 @@
   }
   .check {
     @apply size-4 shrink-0 accent-brand;
+  }
+  /* A status: soft background, dark text, and a dot in the same colour. */
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap;
+  }
+  .badge::before {
+    content: "";
+    @apply size-1.5 shrink-0 rounded-full bg-current opacity-70;
+  }
+  /* Sections that open: a small chevron instead of the browser's black triangle. */
+  summary:not(.flex, .button, .button-quiet) {
+    list-style: none;
+  }
+  summary:not(.flex, .button, .button-quiet)::-webkit-details-marker {
+    display: none;
+  }
+  summary:not(.flex, .button, .button-quiet)::before {
+    content: "";
+    @apply mr-2.5 mb-0.5 ml-0.5 inline-block size-1.5 -rotate-45 border-r-2 border-b-2 border-current align-middle opacity-70 transition-transform motion-reduce:transition-none;
+  }
+  details[open] > summary:not(.flex, .button, .button-quiet)::before {
+    @apply rotate-45;
   }
 }
 

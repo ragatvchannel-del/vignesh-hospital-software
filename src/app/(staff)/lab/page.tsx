@@ -39,7 +39,7 @@ export default async function LabPage({ searchParams }: Props) {
               key={status}
               href={status === "ORDERED" ? "/lab" : `/lab?status=${status}`}
               aria-current={status === tab && !query ? "page" : undefined}
-              className={`rounded-full border px-3 py-1 text-sm ${status === tab && !query ? "border-brand bg-brand-soft font-medium text-brand-dark" : "border-line bg-white text-muted hover:text-ink"}`}
+              className={`rounded-full border px-3 py-1 text-sm ${status === tab && !query ? "border-brand bg-brand-soft font-medium text-brand-dark" : "border-line bg-surface text-muted hover:text-ink"}`}
             >
               {STATUS_LABELS[status]}{waiting[status] ? ` (${waiting[status]})` : ""}
             </Link>
@@ -54,7 +54,7 @@ export default async function LabPage({ searchParams }: Props) {
         </form>
       </div>
 
-      <h2 className="mb-3 text-lg font-medium">
+      <h2 className="mb-3 text-base font-semibold">
         {query ? `Matching "${query}"` : STATUS_LABELS[tab]} ({rows.length === ORDERS_SHOWN ? `latest ${ORDERS_SHOWN}` : rows.length})
       </h2>
       <OrderList

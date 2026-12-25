@@ -61,7 +61,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
       </PageHeader>
 
       {!ready && (
-        <p className="mb-5 rounded-md bg-wait-soft px-4 py-3 text-sm text-wait">
+        <p className="mb-5 rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">
           Video calling is not configured yet. Add <code>DAILY_API_KEY</code> and <code>DAILY_DOMAIN</code> to <code>.env</code> and restart the server.
         </p>
       )}
@@ -82,7 +82,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
       )}
 
       {pendingPayments > 0 && isAdmin && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md bg-wait-soft px-4 py-3 text-sm text-wait">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">
           <span>
             <strong>{pendingPayments}</strong> online {pendingPayments === 1 ? "booking is" : "bookings are"} waiting for UPI payment verification.
           </span>
@@ -93,7 +93,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
       )}
 
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-medium">{showPast ? "All online consultations" : "Today & upcoming"}</h2>
+        <h2 className="text-base font-semibold">{showPast ? "All online consultations" : "Today & upcoming"}</h2>
         <Link href={showPast ? "/consultation" : "/consultation?past=1"} className="link text-sm">
           {showPast ? "Show upcoming only" : "Show past visits"}
         </Link>
@@ -120,7 +120,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
                     </Link>
                     <StatusBadge status={visit.status} />
                     {feeDue && visit.feeStatus && (
-                      <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${FEE_STYLES[visit.feeStatus]}`}>{FEE_LABELS[visit.feeStatus]}</span>
+                      <span className={`badge ${FEE_STYLES[visit.feeStatus]}`}>{FEE_LABELS[visit.feeStatus]}</span>
                     )}
                   </div>
                   <p className="text-sm text-muted">
@@ -143,7 +143,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
                         )}
                         target="_blank"
                         rel="noreferrer"
-                        className="button-quiet button-small border-[#25D366]/40 text-[#128C7E] hover:border-[#25D366]"
+                        className="button-quiet button-small text-whatsapp hover:border-whatsapp"
                       >
                         <MessageCircle size={15} aria-hidden />WhatsApp
                       </a>

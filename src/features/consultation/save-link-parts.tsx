@@ -9,14 +9,14 @@ import { googleCalendarUrl, timeLabel, type VisitDetails, whatsappText } from ".
  */
 export function SaveLinkCard({ visit, calendarHref, reference }: { visit: VisitDetails; calendarHref: string; reference: string }) {
   return (
-    <div className="space-y-3 rounded-md border border-line p-4">
+    <div className="space-y-3 rounded-lg border border-line p-4">
       <div>
         <p className="font-medium">Save your video call link</p>
         <p className="mt-0.5 text-sm text-muted">
           Your time: {timeLabel(visit.time)}. Keep this link and open it then. It works until your consultation is over.
         </p>
       </div>
-      <p className="rounded-md bg-canvas px-3 py-2 text-xs break-all">{visit.joinUrl}</p>
+      <p className="rounded-lg bg-canvas px-3 py-2 text-xs break-all">{visit.joinUrl}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         <CopyLink url={visit.joinUrl} label="Copy link" />
         <a href={`https://wa.me/?text=${encodeURIComponent(whatsappText(visit, reference))}`} target="_blank" rel="noreferrer" className="button-quiet">

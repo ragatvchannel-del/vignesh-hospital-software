@@ -55,12 +55,12 @@ export function DayBadge({ entry }: { entry: DayEntry }) {
   const [label, style] = DAY_STYLES[entry.status];
   if (!label) return null;
   const extra = entry.status === "LATE" ? `, ${entry.row!.lateMinutes} min` : entry.status === "LEAVE" && entry.leave ? `, ${LEAVE_LABELS[entry.leave].replace(" leave", "").toLowerCase()}` : "";
-  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap ${style}`}>{label}{extra}</span>;
+  return <span className={`badge ${style}`}>{label}{extra}</span>;
 }
 
 export function LeaveBadge({ status }: { status: LeaveStatus }) {
   const [label, style] = LEAVE_STATUS_STYLES[status];
-  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap ${style}`}>{label}</span>;
+  return <span className={`badge ${style}`}>{label}</span>;
 }
 
 /** "9:02 am to 5:30 pm, 8 h 28 min" for one day. */

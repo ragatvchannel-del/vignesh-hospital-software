@@ -30,7 +30,7 @@ export function EnquiryForm({ enquiry, doctors, staff, followUpDefault, minDate 
     <form action={action} onReset={keepValues} className="space-y-5">
       {enquiry && <input type="hidden" name="id" value={enquiry.id} />}
       {state?.matches && (
-        <div role="alert" className="rounded-md bg-wait-soft p-4 text-sm text-wait">
+        <div role="alert" className="rounded-lg bg-wait-soft p-4 text-sm text-wait">
           <p className="font-medium">This phone number is already known:</p>
           <ul className="my-2 space-y-1">
             {state.matches.map((match) => (

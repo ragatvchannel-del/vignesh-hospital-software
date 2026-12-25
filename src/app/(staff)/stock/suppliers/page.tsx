@@ -20,11 +20,11 @@ export default async function SuppliersPage() {
       <PageHeader title="Stock and purchase">Companies the hospital buys from</PageHeader>
       <StockNav current="/stock/suppliers" />
       <section className="card mb-8 p-5 sm:p-6">
-        <h2 className="mb-4 text-lg font-medium">Add a supplier</h2>
+        <h2 className="mb-4 text-base font-semibold">Add a supplier</h2>
         <SupplierForm />
       </section>
 
-      <h2 className="mb-3 text-lg font-medium">Suppliers ({suppliers.length})</h2>
+      <h2 className="mb-3 text-base font-semibold">Suppliers ({suppliers.length})</h2>
       {suppliers.length === 0 ? (
         <p className="card p-8 text-center text-muted">No suppliers yet.</p>
       ) : (

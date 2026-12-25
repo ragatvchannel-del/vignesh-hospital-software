@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme-toggle";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Mark } from "@/components/mark";
@@ -20,7 +21,8 @@ export default async function PrescriptionPage({ params }: { params: Promise<{ c
   const reviewDate = rx.reviewInDays ? addDays(visitDay, rx.reviewInDays) : null;
 
   return (
-    <div className="min-h-dvh bg-canvas px-4 py-8 print:bg-white print:p-0">
+    <div className="min-h-dvh bg-canvas px-4 pt-3 pb-8 print:bg-white print:p-0">
+      <ThemeToggle className="mb-2 ml-auto" />
       <main className="mx-auto max-w-3xl space-y-5">
         <div className="flex justify-end print:hidden">
           <PrintButton />
@@ -43,7 +45,7 @@ export default async function PrescriptionPage({ params }: { params: Promise<{ c
             </div>
           </header>
 
-          <dl className="grid gap-3 rounded-md bg-canvas px-4 py-3 text-sm sm:grid-cols-3 print:bg-transparent print:px-0">
+          <dl className="grid gap-3 rounded-lg bg-canvas px-4 py-3 text-sm sm:grid-cols-3 print:bg-transparent print:px-0">
             <div>
               <dt className="text-muted">Patient</dt>
               <dd className="font-medium">{patient.name}</dd>
@@ -102,7 +104,7 @@ export default async function PrescriptionPage({ params }: { params: Promise<{ c
           )}
 
           {reviewDate && (
-            <p className="rounded-md bg-brand-soft px-4 py-3 text-sm text-brand-dark">
+            <p className="rounded-lg bg-brand-soft px-4 py-3 text-sm text-brand-dark">
               <strong>Review visit:</strong> Please come back after {rx.reviewInDays} {rx.reviewInDays === 1 ? "day" : "days"} ({formatDay(reviewDate)}).
             </p>
           )}

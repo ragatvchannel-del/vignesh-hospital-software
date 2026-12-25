@@ -44,7 +44,7 @@ export async function AutopayCard({ billId, planId, mandates, ready, manager, ph
 
   return (
     <section className="card p-5">
-      <h2 className="flex items-center gap-2 text-lg font-medium"><Repeat size={18} aria-hidden />UPI AutoPay</h2>
+      <h2 className="flex items-center gap-2 text-base font-semibold"><Repeat size={18} aria-hidden />UPI AutoPay</h2>
       {last ? (
         <p className="mt-1 text-sm">
           <span className={`font-medium ${live?.status === "ACTIVE" ? "text-brand-dark" : live ? "text-wait" : "text-muted"}`}>{mandateLabel(last.status)}</span>
@@ -54,7 +54,7 @@ export async function AutopayCard({ billId, planId, mandates, ready, manager, ph
       ) : (
         <p className="mt-1 text-sm text-muted">Not set up. The customer can pay each instalment from their bank automatically.</p>
       )}
-      {last?.problem && <p className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{last.problem}</p>}
+      {last?.problem && <p className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{last.problem}</p>}
 
       {waiting && link && (
         <div className="mt-4 space-y-3">
@@ -62,7 +62,7 @@ export async function AutopayCard({ billId, planId, mandates, ready, manager, ph
           {qr && (
             // A data URL made on the server; next/image adds nothing here.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={qr} alt="QR code of the AutoPay approval link" width={180} height={180} className="mx-auto rounded-md border border-line" />
+            <img src={qr} alt="QR code of the AutoPay approval link" width={180} height={180} className="mx-auto rounded-lg border border-line" />
           )}
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
             <CopyLink url={link} label="Copy approval link" />

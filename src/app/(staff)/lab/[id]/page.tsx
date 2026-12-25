@@ -69,9 +69,9 @@ export default async function LabOrderPage({ params, searchParams }: Props) {
         )}
       </PageHeader>
 
-      {done && <p className="mb-5 rounded-md bg-brand-soft px-4 py-3 text-sm text-brand-dark">{done}</p>}
+      {done && <p className="mb-5 rounded-lg bg-brand-soft px-4 py-3 text-sm text-brand-dark">{done}</p>}
       {justOrdered && (
-        <p className="mb-5 rounded-md bg-brand-soft px-4 py-3 text-sm text-brand-dark">
+        <p className="mb-5 rounded-lg bg-brand-soft px-4 py-3 text-sm text-brand-dark">
           Lab order saved. {canBill && !liveBill ? "Make the bill, then send the patient to the lab." : "The lab will collect the sample."}
         </p>
       )}
@@ -95,7 +95,7 @@ export default async function LabOrderPage({ params, searchParams }: Props) {
 
           {order.status !== "CANCELLED" && (
             <section className="card space-y-3 p-5">
-              <h2 className="flex items-center gap-2 text-lg font-medium"><Receipt size={18} aria-hidden className="text-brand" />Bill</h2>
+              <h2 className="flex items-center gap-2 text-base font-semibold"><Receipt size={18} aria-hidden className="text-brand" />Bill</h2>
               {liveBill ? (
                 <p>
                   {canBill ? <Link href={`/billing/${liveBill.id}`} className="link">Bill {billNumber(liveBill)}</Link> : `Bill ${billNumber(liveBill)}`}
@@ -116,7 +116,7 @@ export default async function LabOrderPage({ params, searchParams }: Props) {
         <div className="min-w-0 space-y-6">
           {order.status === "ORDERED" && (
             <section className="card p-5">
-              <h2 className="mb-3 text-lg font-medium">Tests ({total})</h2>
+              <h2 className="mb-3 text-base font-semibold">Tests ({total})</h2>
               <ul className="divide-y divide-line">
                 {order.items.map((item) => (
                   <li key={item.id} className="flex justify-between gap-3 py-2.5">
@@ -144,7 +144,7 @@ export default async function LabOrderPage({ params, searchParams }: Props) {
                   href={whatsappLink(patient.phone, `Dear ${patient.name}, your lab report (${tests}) from ${settings.name} is ready. Open it here: ${reportUrl}`)}
                   target="_blank"
                   rel="noreferrer"
-                  className="button-quiet button-small border-[#25D366]/40 text-[#128C7E] hover:border-[#25D366]"
+                  className="button-quiet button-small text-whatsapp hover:border-whatsapp"
                 >
                   <MessageCircle size={15} aria-hidden />Send on WhatsApp
                 </a>

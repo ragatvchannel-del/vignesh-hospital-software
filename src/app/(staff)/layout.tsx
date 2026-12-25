@@ -1,6 +1,7 @@
 import { Search } from "lucide-react";
 import { cookies } from "next/headers";
 import { StaffNav } from "@/components/staff-nav";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { modulesFor } from "@/config/modules";
 import { ROLE_LABELS } from "@/config/roles";
 import { logout } from "@/features/auth/actions";
@@ -29,24 +30,28 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         signOut={logout}
       />
       <div className="min-w-0">
-        {showSearch && (
-          <form action="/patients" role="search" className="sticky top-0 z-20 border-b border-line bg-surface print:hidden">
-            <div className={`flex h-16 items-center ${CONTENT_WIDTH}`}>
-              <label className="relative w-full max-w-md">
-                <span className="sr-only">Find a patient</span>
-                <Search size={18} aria-hidden className="pointer-events-none absolute top-3 left-3 text-muted" />
-                <input
-                  name="q"
-                  type="search"
-                  placeholder="Find a patient by name, phone or VH number"
-                  className="field mt-0 pl-10"
-                />
-              </label>
-            </div>
-          </form>
-        )}
+        <div className={`sticky top-0 z-20 border-b border-line bg-surface/85 backdrop-blur-md print:hidden ${showSearch ? "" : "max-md:hidden"}`}>
+          <div className={`flex h-16 items-center justify-between gap-4 ${CONTENT_WIDTH}`}>
+            {showSearch && (
+              <form action="/patients" role="search" className="w-full max-w-md">
+                <label className="relative block">
+                  <span className="sr-only">Find a patient</span>
+                  <Search size={18} aria-hidden className="pointer-events-none absolute top-3 left-3 text-muted" />
+                  <input
+                    name="q"
+                    type="search"
+                    placeholder="Find a patient by name, phone or VH number"
+                    className="field mt-0 border-line bg-canvas pl-10 hover:border-control"
+                  />
+                </label>
+              </form>
+            )}
+            {/* On phones this button is in the bar above. */}
+            <ThemeToggle className="ml-auto max-md:hidden" />
+          </div>
+        </div>
         {/* Extra room at the bottom on phones for the section bar. */}
-        <main className={`pt-6 pb-28 md:py-7 print:pb-6 ${CONTENT_WIDTH}`}>{children}</main>
+        <main className={`pt-6 pb-28 text-[0.9375rem] md:py-8 print:pb-6 ${CONTENT_WIDTH}`}>{children}</main>
       </div>
     </div>
   );

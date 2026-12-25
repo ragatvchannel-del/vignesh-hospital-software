@@ -37,7 +37,7 @@ const LEVELS: Record<StockLevel, [string, string]> = {
 
 export function LevelBadge({ level, active = true }: { level: StockLevel; active?: boolean }) {
   const [label, style] = active ? LEVELS[level] : ["Not in use", "bg-neutral-soft text-muted"];
-  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap ${style}`}>{label}</span>;
+  return <span className={`badge ${style}`}>{label}</span>;
 }
 
 export function ExpiryText({ expiry }: { expiry: Date }) {

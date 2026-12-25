@@ -62,7 +62,7 @@ export default async function CrmPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <section>
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-medium">My follow-ups for today</h2>
+            <h2 className="text-base font-semibold">My follow-ups for today</h2>
             <Link href="/crm/follow-ups" className="link text-sm">All follow-ups</Link>
           </div>
           <FollowUpList rows={mine} templates={templates} hospital={hospital} empty="Nothing due for you today." />

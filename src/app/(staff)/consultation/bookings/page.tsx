@@ -31,7 +31,7 @@ async function DoneNotice({ bookingId, kind }: { bookingId: string; kind: "confi
   });
   if (!booking) return null;
   if (kind === "cancelled" || booking.status === "CANCELLED") {
-    return <p className="mb-5 rounded-md bg-neutral-soft px-4 py-3">Booking for <strong>{booking.name}</strong> cancelled. The patient sees this on their booking page.</p>;
+    return <p className="mb-5 rounded-lg bg-neutral-soft px-4 py-3">Booking for <strong>{booking.name}</strong> cancelled. The patient sees this on their booking page.</p>;
   }
   if (!booking.appointment?.joinCode) return null;
   const [origin, settings] = await Promise.all([siteUrl(), getSettings()]);
@@ -39,7 +39,7 @@ async function DoneNotice({ bookingId, kind }: { bookingId: string; kind: "confi
   const when = `${formatDay(dbToDay(booking.date), { weekday: "long", day: "numeric", month: "long" })} (${SESSION_LABELS[booking.session].toLowerCase()})`;
   const text = `Dear ${booking.name}, your online consultation with ${booking.doctor.name} on ${when} is confirmed, token ${booking.appointment.token}. Join from your phone at your time: ${link} - ${settings.name}`;
   return (
-    <section className="mb-6 rounded-md border border-brand/30 bg-brand-soft p-4 sm:p-5">
+    <section className="mb-6 rounded-lg border border-brand/30 bg-brand-soft p-4 sm:p-5">
       <p className="flex items-center gap-2 font-medium text-brand-dark"><CircleCheck size={18} aria-hidden />Confirmed: {booking.name}, token {booking.appointment.token}, {when}.</p>
       <p className="mt-1 mb-3 text-sm">Send the patient their join link now:</p>
       <div className="flex flex-wrap items-center gap-2">
@@ -115,7 +115,7 @@ export default async function OnlineBookingsPage({ searchParams }: Props) {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-sm font-medium text-muted">{ref}</span>
                       <span className="font-medium">{booking.name}</span>
-                      <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLES[booking.status]}`}>
+                      <span className={`badge ${STATUS_STYLES[booking.status]}`}>
                         {STATUS_LABELS[booking.status]}
                       </span>
                     </div>

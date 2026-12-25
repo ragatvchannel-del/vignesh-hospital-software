@@ -70,7 +70,7 @@ export default async function InstalmentsPage({ searchParams }: Props) {
         ))}
       </nav>
 
-      <h2 className="mb-3 text-lg font-medium">{VIEWS[view]} ({shown.length})</h2>
+      <h2 className="mb-3 text-base font-semibold">{VIEWS[view]} ({shown.length})</h2>
       {shown.length === 0 ? (
         <p className="card p-8 text-center text-muted">
           {view === "overdue" ? "Nothing is overdue." : "No plans here. Start one from a bill that has money due."}

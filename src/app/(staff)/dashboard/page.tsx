@@ -52,10 +52,10 @@ export default async function DashboardPage() {
         rows={rows}
         actions={!isDoctor && (
           <>
-            <Link href="/patients/new" className="button border border-pine-text/50 bg-transparent hover:bg-pine-light focus-visible:outline-white">
+            <Link href="/patients/new" className="button-quiet">
               <UserPlus size={18} aria-hidden />Register patient
             </Link>
-            <Link href="/appointments/new" className="button bg-white text-pine hover:bg-brand-soft focus-visible:outline-white">
+            <Link href="/appointments/new" className="button">
               <CalendarPlus size={18} aria-hidden />Book appointment
             </Link>
           </>
@@ -93,14 +93,14 @@ async function Setup() {
   const current = steps.findIndex((step) => !step.done);
   return (
     <section className="card mb-6 p-5 sm:p-6">
-      <h2 className="text-lg font-medium">Get ready for your first appointment</h2>
+      <h2 className="text-base font-semibold">Get ready for your first appointment</h2>
       <ol className="mt-5 grid gap-5 md:grid-cols-3 md:gap-8">
         {steps.map(({ label, help, href, done }, index) => (
           <li key={label} className="flex gap-4">
             <span
               aria-hidden
               className={`flex size-9 shrink-0 items-center justify-center rounded-full font-semibold ${
-                done ? "bg-brand-soft text-brand" : index === current ? "bg-brand text-white" : "bg-neutral-soft text-muted"
+                done ? "bg-brand-soft text-brand" : index === current ? "bg-brand text-on-brand" : "bg-neutral-soft text-muted"
               }`}
             >
               {done ? <Check size={18} /> : index + 1}

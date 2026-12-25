@@ -35,7 +35,7 @@ export default async function AttendancePage({ searchParams }: Props) {
       <div className="mt-8 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
         <section className="card min-w-0 overflow-hidden">
           <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-4">
-            <h2 className="text-lg font-medium">{formatMonth(month)}</h2>
+            <h2 className="text-base font-semibold">{formatMonth(month)}</h2>
             <div className="flex gap-2">
               <Link href={`/attendance?month=${shiftMonth(month, -1)}`} className="button-quiet button-small px-2" aria-label="Previous month"><ChevronLeft size={18} aria-hidden /></Link>
               {month < monthOf(now) && <Link href={`/attendance?month=${shiftMonth(month, 1)}`} className="button-quiet button-small px-2" aria-label="Next month"><ChevronRight size={18} aria-hidden /></Link>}
@@ -75,11 +75,11 @@ export default async function AttendancePage({ searchParams }: Props) {
 
         <div className="space-y-6">
           <section className="card p-5">
-            <h2 className="mb-4 text-lg font-medium">Ask for leave</h2>
+            <h2 className="mb-4 text-base font-semibold">Ask for leave</h2>
             <LeaveForm today={now} />
           </section>
           <section className="card overflow-hidden">
-            <h2 className="px-5 pt-5 pb-3 text-lg font-medium">My leave requests</h2>
+            <h2 className="px-5 pt-5 pb-3 text-base font-semibold">My leave requests</h2>
             {leaves.length === 0 ? (
               <p className="px-5 pb-5 text-sm text-muted">None yet.</p>
             ) : (

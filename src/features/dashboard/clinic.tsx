@@ -30,7 +30,7 @@ export function Queue({ rows, forDoctor }: { rows: AppointmentRow[]; forDoctor: 
         {queue.slice(0, QUEUE_SIZE).map((row) => (
           <li key={row.id}>
             <Link href={`/appointments/${row.id}`} className="flex items-center gap-4 px-5 py-3 hover:bg-canvas">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-brand-soft text-lg font-semibold text-brand-dark tabular-nums">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-lg font-semibold text-brand-dark tabular-nums">
                 <span className="sr-only">Token </span>{row.token}
               </span>
               <span className="min-w-0 flex-1">
@@ -98,7 +98,7 @@ export function PastDays({ days }: { days: DayCount[] }) {
       icon={ChartColumn}
       empty={!days.some((day) => day.booked > 0) && "The chart starts with your first appointment."}
     >
-      <div className="mt-auto px-5 pt-5 pb-5"><WeekChart days={days} /></div>
+      <div className="flex flex-1 p-5"><WeekChart days={days} /></div>
     </Panel>
   );
 }

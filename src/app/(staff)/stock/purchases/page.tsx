@@ -28,7 +28,7 @@ export default async function PurchasesPage({ searchParams }: Props) {
       <StockNav current="/stock/purchases" />
 
       <div className="mb-3 flex flex-wrap items-end justify-between gap-4">
-        <h2 className="text-lg font-medium">
+        <h2 className="text-base font-semibold">
           {query ? `Purchases matching "${query}"` : "Latest purchases"} ({purchases.length === LIST_SHOWN ? `latest ${LIST_SHOWN}` : purchases.length})
         </h2>
         <form className="flex min-w-0 flex-1 items-end gap-2 sm:max-w-md">

@@ -63,7 +63,7 @@ export default async function BillingPage({ searchParams }: Props) {
       </div>
 
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-medium">
+        <h2 className="text-base font-semibold">
           {query ? `Bills matching "${query}"` : showUnpaid ? "Unpaid bills" : day === now ? "Bills made today" : `Bills made on ${formatDay(day)}`} ({bills.length === BILLS_SHOWN ? `latest ${BILLS_SHOWN}` : bills.length})
         </h2>
         {showUnpaid || query

@@ -32,7 +32,7 @@ export default async function DoctorHoursPage({ params }: { params: Promise<{ do
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <HoursForm doctorId={doctor.id} speciality={doctor.speciality ?? ""} hours={hours} />
         <section className="card p-5">
-          <h2 className="mb-3 text-lg font-medium">Leave</h2>
+          <h2 className="mb-3 text-base font-semibold">Leave</h2>
           <ul className="mb-5 divide-y divide-line">
             {doctor.leaves.length === 0 && <li className="text-sm text-muted">No leave planned.</li>}
             {doctor.leaves.map((leave) => {

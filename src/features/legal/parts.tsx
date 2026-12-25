@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme-toggle";
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { Mark } from "@/components/mark";
@@ -48,7 +49,8 @@ export function PolicyPage({ hospital, title, intro, children, dated = true }: {
   dated?: boolean;
 }) {
   return (
-    <div className="min-h-dvh bg-canvas px-4 py-8 sm:py-12">
+    <div className="min-h-dvh bg-canvas px-4 pt-3 pb-8 sm:pb-12">
+      <ThemeToggle className="mb-2 ml-auto" />
       <main className="mx-auto max-w-3xl space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">

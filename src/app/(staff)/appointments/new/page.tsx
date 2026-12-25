@@ -60,7 +60,7 @@ export default async function BookPage({ searchParams }: Props) {
             canOnline={videoReady()}
           />
         ) : (
-          <p className="rounded-md bg-wait-soft px-4 py-3 text-wait">
+          <p className="rounded-lg bg-wait-soft px-4 py-3 text-wait">
             {doctor.name} {availability.onLeave ? "is on leave" : "has no hours"} on {formatDay(day, { weekday: "long", day: "numeric", month: "long" })}. Choose another day.
           </p>
         ))}

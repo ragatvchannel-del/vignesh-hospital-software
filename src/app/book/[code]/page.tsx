@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme-toggle";
 import { CalendarDays, CheckCircle2, FileText, Video } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -49,7 +50,8 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
   const upi = booking.status === "AWAITING_PAYMENT" && booking.feePaise > 0 ? upiPayment(settings, booking.feePaise, ref) : null;
 
   return (
-    <div className="min-h-dvh bg-canvas px-4 py-8 sm:py-12">
+    <div className="min-h-dvh bg-canvas px-4 pt-3 pb-8 sm:pb-12">
+      <ThemeToggle className="mb-2 ml-auto" />
       <main className="mx-auto max-w-lg space-y-6">
         <div className="flex items-center gap-3">
           <Mark />
@@ -61,11 +63,11 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
 
         <section className="card space-y-5 p-6">
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <h1 className="text-xl font-semibold">{booking.name}</h1>
+            <div className="min-w-0">
+              <h1 className="text-xl font-semibold break-words">{booking.name}</h1>
               <p className="text-sm text-muted">{booking.doctor.name}{booking.doctor.speciality ? `, ${booking.doctor.speciality}` : ""}</p>
             </div>
-            <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLES[booking.status]}`}>
+            <span className={`badge shrink-0 ${STATUS_STYLES[booking.status]}`}>
               {STATUS_LABELS[booking.status]}
             </span>
           </div>
@@ -88,14 +90,14 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
           </dl>
 
           {booking.problem && (
-            <p className="rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
+            <p className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
               {booking.problem}
             </p>
           )}
 
           {booking.status === "CONFIRMED" && booking.appointment?.joinCode && (
             <div className="space-y-3">
-              <p className="flex items-center gap-2 rounded-md bg-brand-soft px-4 py-3 text-sm font-medium text-brand-dark">
+              <p className="flex items-center gap-2 rounded-lg bg-brand-soft px-4 py-3 text-sm font-medium text-brand-dark">
                 <CheckCircle2 size={18} aria-hidden />
                 Your online consultation is confirmed.
               </p>
@@ -118,7 +120,7 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
           )}
 
           {booking.status === "CHECKING_PAYMENT" && booking.payBy === "UPI" && (
-            <div className="rounded-md bg-wait-soft px-4 py-3 text-sm text-wait">
+            <div className="rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">
               We have received your UPI reference (<strong>{booking.upiReference}</strong>). The hospital desk will verify it and confirm your booking shortly. Bookmark or refresh this page to get your video call link.
             </div>
           )}
@@ -130,7 +132,7 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
           {booking.status === "AWAITING_PAYMENT" && booking.feePaise > 0 && (
             <div className="space-y-5">
               {backFromGateway && (
-                <p className="rounded-md bg-wait-soft px-4 py-3 text-sm text-wait">
+                <p className="rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">
                   The payment is not complete yet. If money was taken from your account, wait a minute and refresh this page; it confirms by itself once the payment reaches us. Otherwise, try again.
                 </p>
               )}
@@ -147,7 +149,7 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
               </p>
 
               {!gatewayReady() && !upi && (
-                <p className="rounded-md bg-wait-soft px-4 py-3 text-sm text-wait">
+                <p className="rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">
                   Online payment is not set up yet.
                   {settings.phone && ` Please call ${settings.phone} to confirm booking ${ref}.`}
                 </p>

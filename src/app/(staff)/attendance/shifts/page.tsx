@@ -31,7 +31,7 @@ export default async function ShiftsPage() {
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="min-w-0 space-y-6">
           <section className="card p-5 sm:p-6">
-            <h2 className="mb-4 text-lg font-medium">Add a shift</h2>
+            <h2 className="mb-4 text-base font-semibold">Add a shift</h2>
             <ShiftForm />
           </section>
 
@@ -60,7 +60,7 @@ export default async function ShiftsPage() {
           )}
 
           <section className="card overflow-hidden">
-            <h2 className="px-5 pt-5 pb-1 text-lg font-medium">Staff and their shifts</h2>
+            <h2 className="px-5 pt-5 pb-1 text-base font-semibold">Staff and their shifts</h2>
             <p className="px-5 pb-4 text-sm text-muted">{usable.length === 0 ? "Add a shift first." : "Changes count from the next check-in."}</p>
             <ul className="divide-y divide-line border-t border-line">
               {staff.map((person) => (
@@ -77,7 +77,7 @@ export default async function ShiftsPage() {
         </div>
 
         <section className="card p-5">
-          <h2 className="mb-1 text-lg font-medium">Holidays</h2>
+          <h2 className="mb-1 text-base font-semibold">Holidays</h2>
           <p className="mb-4 text-sm text-muted">Not counted as absent for anyone on a shift.</p>
           <HolidayForm />
           {holidays.length === 0 ? (
@@ -93,7 +93,7 @@ export default async function ShiftsPage() {
                     </span>
                     <form action={removeHoliday}>
                       <input type="hidden" name="date" value={day} />
-                      <button type="submit" aria-label={`Remove ${holiday.name}`} className="flex size-9 items-center justify-center rounded-md text-danger hover:bg-danger-soft"><Trash2 size={16} aria-hidden /></button>
+                      <button type="submit" aria-label={`Remove ${holiday.name}`} className="flex size-9 items-center justify-center rounded-lg text-danger hover:bg-danger-soft"><Trash2 size={16} aria-hidden /></button>
                     </form>
                   </li>
                 );

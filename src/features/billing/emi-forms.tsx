@@ -72,9 +72,9 @@ export function EmiPlanForm({ billId, duePaise, phone, today }: { billId: string
         </label>
 
         {problem ? (
-          <p className="rounded-md bg-wait-soft px-3 py-2 text-sm text-wait">{problem}</p>
+          <p className="rounded-lg bg-wait-soft px-3 py-2 text-sm text-wait">{problem}</p>
         ) : (
-          <div className="rounded-md border border-line">
+          <div className="rounded-lg border border-line">
             <p className="border-b border-line px-3 py-2 text-sm font-medium">
               {formatMoney(duePaise - (downPaise ?? 0))} in {count} instalments
             </p>

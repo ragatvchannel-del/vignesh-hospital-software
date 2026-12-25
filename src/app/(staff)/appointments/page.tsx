@@ -75,7 +75,7 @@ export default async function AppointmentsPage({ searchParams }: Props) {
         {[...groups.values()].map((group) => (
           <section key={group[0].doctor.id}>
             {!isDoctor && (
-              <h2 className="mb-3 text-lg font-medium">
+              <h2 className="mb-3 text-base font-semibold">
                 {group[0].doctor.name}
                 {group[0].doctor.speciality && <span className="font-normal text-muted">, {group[0].doctor.speciality}</span>}
               </h2>

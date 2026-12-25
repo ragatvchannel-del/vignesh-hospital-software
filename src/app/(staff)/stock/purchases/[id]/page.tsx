@@ -45,7 +45,7 @@ export default async function PurchasePage({ params }: { params: Promise<{ id: s
             <p className="text-sm">{[purchase.supplier.phone, purchase.supplier.gstin && `GSTIN ${purchase.supplier.gstin}`].filter(Boolean).join(", ")}</p>
           </div>
           <div className="sm:text-right">
-            <p className="text-lg font-medium">Purchase</p>
+            <p className="text-base font-semibold">Purchase</p>
             <p className="text-sm">Invoice {purchase.invoiceNumber}, dated {formatDay(dbToDay(purchase.invoiceDate))}</p>
             <p className="text-sm text-muted">Entered {dbDayLabel(purchase.createdAt)} by {purchase.madeBy.name}</p>
           </div>

@@ -75,13 +75,13 @@ export function TestForm({ test }: { test?: TestValues }) {
       </div>
 
       <fieldset className="space-y-3">
-        <legend className="mb-1 text-lg font-medium">Parameters</legend>
+        <legend className="mb-1 text-base font-semibold">Parameters</legend>
         <p className="text-sm text-muted">
           One line per result. Give low and high values for numbers, so results outside them are flagged. Fill the women&apos;s range only when it is different.
           For results in words, such as Negative, write the normal value instead.
         </p>
         {rows.map((row, index) => (
-          <div key={index} className="grid gap-3 rounded-md border border-line p-3 sm:grid-cols-6 lg:grid-cols-[minmax(0,1.6fr)_6rem_5.5rem_5.5rem_5.5rem_5.5rem_minmax(0,1.2fr)_auto]">
+          <div key={index} className="grid gap-3 rounded-lg border border-line p-3 sm:grid-cols-6 lg:grid-cols-[minmax(0,1.6fr)_6rem_5.5rem_5.5rem_5.5rem_5.5rem_minmax(0,1.2fr)_auto]">
             <label className="label text-xs sm:col-span-4 lg:col-span-1">Name<input className="field mt-1" value={row.name} maxLength={80} onChange={(e) => change(index, "name", e.target.value)} /></label>
             <label className="label text-xs sm:col-span-2 lg:col-span-1">Unit<input className="field mt-1" value={row.unit} maxLength={30} onChange={(e) => change(index, "unit", e.target.value)} placeholder="mg/dL" /></label>
             <label className="label text-xs">Low<input className="field mt-1" inputMode="decimal" value={row.low} onChange={(e) => change(index, "low", e.target.value)} /></label>
@@ -186,7 +186,7 @@ export function OrderForm({ patientId, appointmentId, tests, doctors, defaultDoc
         {shown.length === 0 ? (
           <p className="py-6 text-center text-muted">No test matches.</p>
         ) : (
-          <ul className="divide-y divide-line rounded-md border border-line">
+          <ul className="divide-y divide-line rounded-lg border border-line">
             {shown.map((test) => (
               <li key={test.id}>
                 <label className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-canvas">
@@ -204,7 +204,7 @@ export function OrderForm({ patientId, appointmentId, tests, doctors, defaultDoc
       </section>
 
       <aside className="card space-y-4 p-5 xl:sticky xl:top-6">
-        <h2 className="text-lg font-medium">Order</h2>
+        <h2 className="text-base font-semibold">Order</h2>
         {picked.length === 0 ? (
           <p className="text-sm text-muted">Tick the tests to order.</p>
         ) : (

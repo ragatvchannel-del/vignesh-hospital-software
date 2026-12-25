@@ -29,12 +29,12 @@ export default async function LabTestsPage({ searchParams }: Props) {
       <LabNav current="/lab/tests" showTests />
 
       {added > 0 && (
-        <p className="mb-5 rounded-md bg-brand-soft px-4 py-3 text-sm text-brand-dark">
+        <p className="mb-5 rounded-lg bg-brand-soft px-4 py-3 text-sm text-brand-dark">
           {added} {added === 1 ? "test" : "tests"} added. Check each test&apos;s normal ranges against your lab&apos;s machine and kits before use.
         </p>
       )}
 
-      <h2 className="mb-3 text-lg font-medium">Tests ({tests.length})</h2>
+      <h2 className="mb-3 text-base font-semibold">Tests ({tests.length})</h2>
       {tests.length === 0 ? (
         <p className="card mb-8 p-8 text-center text-muted">
           No tests yet. <Link href="/lab/tests/starter" className="link">Add common tests</Link> in one go, or add your own below.
@@ -62,7 +62,7 @@ export default async function LabTestsPage({ searchParams }: Props) {
       )}
 
       <section className="card p-5 sm:p-6">
-        <h2 className="mb-4 text-lg font-medium">Add a test</h2>
+        <h2 className="mb-4 text-base font-semibold">Add a test</h2>
         <TestForm />
       </section>
     </>

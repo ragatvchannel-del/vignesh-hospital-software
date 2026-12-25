@@ -29,7 +29,7 @@ export function VisitFeeDesk({ appointmentId, status, feeLabel, utr, hasOnlinePa
   return (
     <div className="space-y-3">
       {status === "CHECKING" && (
-        <div className="space-y-2 rounded-md border border-line p-3">
+        <div className="space-y-2 rounded-lg border border-line p-3">
           <p className="text-sm">
             The patient says they paid {feeLabel} by UPI. Reference (UTR): <strong className="font-mono">{utr}</strong>.
             Check that the full {feeLabel} reached the hospital&apos;s account.
@@ -65,7 +65,7 @@ export function VisitFeeDesk({ appointmentId, status, feeLabel, utr, hasOnlinePa
 
       <details className="text-sm">
         <summary className="w-fit py-1 font-medium text-muted hover:text-ink">Paid at the counter, or no fee</summary>
-        <div className="mt-2 space-y-3 rounded-md border border-line bg-canvas p-3">
+        <div className="mt-2 space-y-3 rounded-lg border border-line bg-canvas p-3">
           <form action={counterAction} onReset={keep} className="space-y-2">
             {id}
             <div className="grid gap-2 sm:grid-cols-2">

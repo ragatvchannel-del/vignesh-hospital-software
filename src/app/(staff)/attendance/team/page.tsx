@@ -70,7 +70,7 @@ export default async function TeamPage({ searchParams }: Props) {
               <p className="text-right max-md:row-start-1 max-md:col-start-2"><DayBadge entry={row.entry} /></p>
             </div>
             <details className="mt-1">
-              <summary className="w-fit py-1 text-sm text-brand underline underline-offset-4">Correct {row.name}&apos;s day</summary>
+              <summary className="w-fit py-1 text-sm font-medium text-brand">Correct {row.name}&apos;s day</summary>
               <div className="max-w-md pt-3 pb-1">
                 <CorrectForm key={`${row.id}:${day}`} userId={row.id} date={day} checkIn={clock(row.entry.row?.checkInAt)} checkOut={clock(row.entry.row?.checkOutAt)} />
               </div>

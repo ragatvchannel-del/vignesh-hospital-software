@@ -55,7 +55,7 @@ export default async function FollowUpsPage({ searchParams }: Props) {
               key={key}
               href={link(key, mine)}
               aria-current={key === view ? "page" : undefined}
-              className={`rounded-full border px-3 py-1 text-sm ${key === view ? "border-brand bg-brand-soft font-medium text-brand-dark" : "border-line bg-white text-muted hover:text-ink"}`}
+              className={`rounded-full border px-3 py-1 text-sm ${key === view ? "border-brand bg-brand-soft font-medium text-brand-dark" : "border-line bg-surface text-muted hover:text-ink"}`}
             >
               {VIEWS[key].label}
             </Link>
@@ -70,13 +70,13 @@ export default async function FollowUpsPage({ searchParams }: Props) {
         )}
       </div>
 
-      <h2 className="mb-3 text-lg font-medium">{VIEWS[view].heading}{mine && view !== "done" && ", mine"} ({view === "done" ? closed.length : rows.length})</h2>
+      <h2 className="mb-3 text-base font-semibold">{VIEWS[view].heading}{mine && view !== "done" && ", mine"} ({view === "done" ? closed.length : rows.length})</h2>
       {view === "done"
         ? closed.length ? <ClosedFollowUps rows={closed} /> : <p className="card p-8 text-center text-muted">{VIEWS.done.empty}</p>
         : <FollowUpList rows={rows} templates={templates} hospital={hospital} empty={VIEWS[view].empty} />}
       {view === "due" && closed.length > 0 && (
         <section className="mt-8">
-          <h2 className="mb-3 text-lg font-medium">Closed today ({closed.length})</h2>
+          <h2 className="mb-3 text-base font-semibold">Closed today ({closed.length})</h2>
           <ClosedFollowUps rows={closed} />
         </section>
       )}

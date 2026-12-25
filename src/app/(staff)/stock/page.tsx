@@ -75,7 +75,7 @@ export default async function StockPage({ searchParams }: Props) {
       {view === "expiring" || view === "expired" ? (
         <>
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-medium">
+            <h2 className="text-base font-semibold">
               {view === "expiring" ? `Batches expiring in the next ${EXPIRY_WARNING_DAYS} days` : "Expired batches still on the shelf"} ({batches.length})
             </h2>
             <Link href="/stock" className="link text-sm">All items</Link>
@@ -90,7 +90,7 @@ export default async function StockPage({ searchParams }: Props) {
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-4">
-            <h2 className="text-lg font-medium">{view === "low" ? "Low or out of stock" : query ? `Items matching "${query}"` : "All items"} ({shown.length})</h2>
+            <h2 className="text-base font-semibold">{view === "low" ? "Low or out of stock" : query ? `Items matching "${query}"` : "All items"} ({shown.length})</h2>
             <form className="flex min-w-0 flex-1 items-end gap-2 sm:max-w-md">
               {view === "low" && <input type="hidden" name="show" value="low" />}
               <label className="label min-w-0 flex-1">

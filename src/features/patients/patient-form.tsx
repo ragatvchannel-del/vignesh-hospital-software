@@ -19,7 +19,7 @@ export function PatientForm({ id, initial, maxDate, enquiryId }: Props) {
       {enquiryId && <input type="hidden" name="enquiryId" value={enquiryId} />}
       <FormMessage error={state?.error} />
       {duplicates && (
-        <div role="alert" className="rounded-md bg-wait-soft p-4 text-sm text-wait">
+        <div role="alert" className="rounded-lg bg-wait-soft p-4 text-sm text-wait">
           <p className="font-medium">This phone number is already registered for:</p>
           <ul className="my-2 space-y-1">
             {duplicates.map((match) => (
@@ -36,7 +36,7 @@ export function PatientForm({ id, initial, maxDate, enquiryId }: Props) {
       )}
 
       <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-4 text-lg font-medium">Patient</legend>
+        <legend className="mb-4 text-base font-semibold">Patient</legend>
         <label className="label sm:col-span-2">
           Full name
           <input name="name" className="field" autoComplete="off" defaultValue={values.name} required />
@@ -74,7 +74,7 @@ export function PatientForm({ id, initial, maxDate, enquiryId }: Props) {
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-4 text-lg font-medium">Medical (optional)</legend>
+        <legend className="mb-4 text-base font-semibold">Medical (optional)</legend>
         <label className="label">
           Blood group
           <select key={values.bloodGroup} name="bloodGroup" className="field" defaultValue={values.bloodGroup ?? ""}>

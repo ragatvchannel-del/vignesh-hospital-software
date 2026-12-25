@@ -78,7 +78,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-6">
           <section className="card overflow-hidden">
-            <h2 className="px-5 pt-5 pb-3 text-lg font-medium">Batches with stock ({holding.length})</h2>
+            <h2 className="px-5 pt-5 pb-3 text-base font-semibold">Batches with stock ({holding.length})</h2>
             {holding.length === 0 ? (
               <p className="px-5 pb-6 text-muted">No stock. Add some through purchase entry{adjuster && " or opening stock"}.</p>
             ) : (
@@ -119,7 +119,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
           </section>
 
           <section className="card overflow-hidden">
-            <h2 className="px-5 pt-5 pb-3 text-lg font-medium">Stock record</h2>
+            <h2 className="px-5 pt-5 pb-3 text-base font-semibold">Stock record</h2>
             {moves.length === 0 ? (
               <p className="px-5 pb-6 text-muted">Nothing has come in or gone out yet.</p>
             ) : (
@@ -149,7 +149,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         <div className="space-y-6">
           {adjuster && holding.length > 0 && (
             <section className="card p-5">
-              <h2 className="mb-1 text-lg font-medium">Correct the stock</h2>
+              <h2 className="mb-1 text-base font-semibold">Correct the stock</h2>
               <p className="mb-4 text-sm text-muted">For expired, damaged or returned units, or after a count.</p>
               <AdjustForm
                 unit={item.unit}
@@ -162,13 +162,13 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
           )}
           {adjuster && (
             <section className="card p-5">
-              <h2 className="text-lg font-medium">Add opening stock</h2>
+              <h2 className="text-base font-semibold">Add opening stock</h2>
               <p className="mt-1 mb-4 text-sm text-muted">Stock already on the shelf before purchases were entered here.</p>
               <OpeningStockForm itemId={item.id} unit={item.unit} />
             </section>
           )}
           <details className="card p-5">
-            <summary className="w-fit text-lg font-medium">Change item details</summary>
+            <summary className="w-fit text-base font-semibold">Change item details</summary>
             <div className="mt-4"><ItemForm item={item} prices={prices} /></div>
           </details>
         </div>

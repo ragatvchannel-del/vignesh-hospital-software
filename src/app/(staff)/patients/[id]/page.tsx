@@ -64,7 +64,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
       </PageHeader>
 
       {patient.allergies && (
-        <p className="mb-5 rounded-md bg-danger-soft px-4 py-3 text-danger"><strong>Disease:</strong> {patient.allergies}</p>
+        <p className="mb-5 rounded-lg bg-danger-soft px-4 py-3 text-danger"><strong>Disease:</strong> {patient.allergies}</p>
       )}
 
       <div className="grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
@@ -85,7 +85,7 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
           <LabOrdersCard rows={labOrders} newHref={ORDER_ROLES.includes(user.role) ? `/lab/new?patient=${patient.id}` : undefined} />
         )}
         <section>
-          <h2 className="mb-3 text-lg font-medium">Visits ({visits.length})</h2>
+          <h2 className="mb-3 text-base font-semibold">Visits ({visits.length})</h2>
           {visits.length === 0 ? (
             <p className="card p-8 text-center text-muted">No visits yet.</p>
           ) : (

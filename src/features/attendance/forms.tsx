@@ -18,7 +18,7 @@ export function CheckButtons({ checkedIn, checkedOut }: { checkedIn: boolean; ch
   const [outState, outAction, checkingOut] = useActionState(checkOut, undefined);
   const state = outState ?? inState;
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       {!checkedIn ? (
         <form action={inAction}>
           <button type="submit" className="button h-12 w-full px-6 text-base sm:w-auto" disabled={checkingIn}>
@@ -123,7 +123,7 @@ export function ShiftForm({ shift }: { shift?: Shift }) {
         <legend className="label mb-1.5">Working days</legend>
         <div className="flex flex-wrap gap-2">
           {WEEKDAYS.map((label, index) => (
-            <label key={label} className="flex h-10 cursor-pointer items-center gap-2 rounded-md border border-control px-3 text-sm has-checked:border-brand has-checked:bg-brand-soft has-checked:font-medium">
+            <label key={label} className="flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-control px-3 text-sm has-checked:border-brand has-checked:bg-brand-soft has-checked:font-medium">
               <input type="checkbox" name="weekdays" value={index} defaultChecked={weekdays.includes(index)} className="check" />{label}
             </label>
           ))}
