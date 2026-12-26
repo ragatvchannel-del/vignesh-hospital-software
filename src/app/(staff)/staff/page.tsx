@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CenteredPage } from "@/components/centered-page";
 import { PageHeader } from "@/components/page-header";
 import { ROLE_LABELS } from "@/config/roles";
-import { AddStaffForm, EditStaffForms } from "@/features/staff/staff-forms";
+import { AddStaffForm, EditDetailsForm, EditStaffForms } from "@/features/staff/staff-forms";
 import { db } from "@/lib/db";
 import { requireModule } from "@/lib/session";
 import { SYSTEM_USERNAMES } from "@/features/consultation/rules";
@@ -13,7 +13,7 @@ export default async function StaffPage() {
   const admin = await requireModule("staff");
   const staff = await db.user.findMany({
     where: { username: { notIn: SYSTEM_USERNAMES } },
-    select: { id: true, name: true, username: true, phone: true, role: true, active: true },
+    select: { id: true, name: true, username: true, phone: true, role: true, active: true, speciality: true },
     orderBy: [{ active: "desc" }, { name: "asc" }],
   });
 
@@ -32,7 +32,7 @@ export default async function StaffPage() {
               <div className="min-w-0">
                 <p className="font-medium break-words">{person.name}</p>
                 <p className="text-sm break-words text-muted">
-                  {person.username}{person.phone && `, ${person.phone}`}
+                  {[person.username, person.phone, person.role === "DOCTOR" && person.speciality].filter(Boolean).join(", ")}
                 </p>
               </div>
               <p className="text-sm">
@@ -40,16 +40,19 @@ export default async function StaffPage() {
                 {!person.active && <span className="ml-2 text-danger">Deactivated</span>}
               </p>
             </div>
-            {person.id === admin.id ? (
-              <p className="mt-2 text-sm text-muted">This is you.</p>
-            ) : (
-              <details className="mt-2">
-                <summary className="w-fit py-1 text-sm font-medium text-brand">
-                  Change {person.name}&apos;s account
-                </summary>
+            {person.id === admin.id && <p className="mt-2 text-sm text-muted">This is you.</p>}
+            <details className="mt-2">
+              <summary className="w-fit py-1 text-sm font-medium text-brand">
+                Edit {person.name}&apos;s details
+              </summary>
+              <EditDetailsForm
+                id={person.id} name={person.name} phone={person.phone}
+                role={person.role} speciality={person.speciality}
+              />
+              {person.id !== admin.id && (
                 <EditStaffForms id={person.id} role={person.role} active={person.active} />
-              </details>
-            )}
+              )}
+            </details>
           </li>
         ))}
       </ul>

@@ -17,17 +17,20 @@ export type StaffFormState =
 const password = z.string().min(8, "Use at least 8 characters for the temporary password.").max(200);
 const role = z.enum(ROLES, "Choose a role.");
 
+const name = z.string().trim().min(2, "Enter the full name.").max(100, "The name is too long.");
+const phone = z
+  .string()
+  .trim()
+  .regex(/^(\+?[0-9 ]{10,15})?$/, "Enter a valid phone number, or leave it empty.");
+
 const addSchema = z.object({
-  name: z.string().trim().min(2, "Enter the full name.").max(100),
+  name,
   username: z
     .string()
     .trim()
     .toLowerCase()
     .regex(/^[a-z0-9._-]{3,30}$/, "Username: 3 to 30 letters, numbers, dots, dashes or underscores."),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^(\+?[0-9 ]{10,15})?$/, "Enter a valid phone number, or leave it empty."),
+  phone,
   role,
   password,
 });
@@ -61,6 +64,46 @@ export async function addStaff(_: StaffFormState, form: FormData): Promise<Staff
 /** The software's own disabled account must never be switched on or given a password. */
 const isSystemAccount = async (id: string) =>
   Boolean(await db.user.findFirst({ where: { id, username: { in: SYSTEM_USERNAMES } }, select: { id: true } }));
+
+const detailsSchema = z.object({
+  id: z.string().min(1),
+  name,
+  phone,
+  speciality: z.string().trim().max(80, "The speciality is too long."),
+});
+
+/** Corrects a person's name, phone and, for doctors, speciality. Admins can do this for themselves too. */
+export async function updateDetails(_: StaffFormState, form: FormData): Promise<StaffFormState> {
+  const admin = await requireModule("staff");
+  const text = (key: string) => String(form.get(key) ?? "");
+  const values = { name: text("name"), phone: text("phone"), speciality: text("speciality") };
+  const parsed = detailsSchema.safeParse({ ...values, id: text("id") });
+  if (!parsed.success) return { error: parsed.error.issues[0].message, values };
+  const { id, speciality, ...data } = parsed.data;
+  if (await isSystemAccount(id)) return { error: "This account is used by the software and cannot be changed." };
+
+  const found = await db.$transaction(async (tx) => {
+    const person = await tx.user.findUnique({
+      where: { id }, select: { role: true, name: true, phone: true, speciality: true },
+    });
+    if (!person) return false;
+    const { role: currentRole, ...before } = person;
+    const after = {
+      name: data.name,
+      phone: data.phone || null,
+      speciality: currentRole === "DOCTOR" ? speciality || null : before.speciality,
+    };
+    await tx.user.update({ where: { id }, data: after });
+    await writeAudit(tx, {
+      userId: admin.id, action: "staff.details", entity: "User", entityId: id, details: { before, after },
+    });
+    return true;
+  });
+  if (!found) return { error: "This person could not be found.", values };
+  // The name is shown all over the software and on the booking page.
+  revalidatePath("/", "layout");
+  return { success: "Details saved." };
+}
 
 const updateSchema = z.object({ id: z.string().min(1), role, active: z.enum(["true", "false"]) });
 
