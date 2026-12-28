@@ -5,13 +5,13 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { secretCode } from "@/features/appointments/book";
-import { sessionsOn } from "@/features/appointments/queries";
+import { sessionOver, sessionsOn } from "@/features/appointments/queries";
 import { SESSIONS } from "@/features/appointments/status";
 import { getSettings } from "@/features/billing/queries";
 import { parseMoney } from "@/features/billing/money";
 import { tenDigits } from "@/features/crm/rules";
 import { writeAudit } from "@/lib/audit";
-import { addDays, dayToDb, dbToDay, isDay, today } from "@/lib/dates";
+import { addDays, dayToDb, dbToDay, hasPassed, isDay, today } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { isEmail } from "@/lib/email";
 import { requireModule, requireSignedIn } from "@/lib/session";
@@ -116,6 +116,8 @@ const publicBookingSchema = z.object({
     .refine((value) => !value || isEmail(value), "Enter a valid email address, or leave it empty."),
 });
 
+const SESSION_OVER = "This session has already ended, so it cannot be booked any more. Please make a new booking.";
+
 export async function createOnlineBooking(_: ConsultState, form: FormData): Promise<ConsultState> {
   const settings = await getSettings();
   if (!settings.onlineEnabled) return { error: "Online booking is currently closed." };
@@ -138,6 +140,9 @@ export async function createOnlineBooking(_: ConsultState, form: FormData): Prom
 
   const avail = await sessionsOn(doctor.id, data.date);
   const slot = avail.sessions.find((s) => s.session === data.session);
+  if (slot && hasPassed(data.date, slot.endMinute)) {
+    return { error: "That session has already ended. Choose another session or date.", values: raw };
+  }
   if (!slot || slot.booked >= slot.maxPatients) {
     return { error: "That session is full or unavailable. Choose another session.", values: raw };
   }
@@ -177,6 +182,8 @@ export async function confirmFreeBooking(_: ConsultState, form: FormData): Promi
   if (booking.feePaise !== 0) return { error: "This booking requires payment." };
   if (booking.status === "CONFIRMED") return { success: "Already confirmed." };
   if (booking.status === "CANCELLED") return { error: "This booking has been cancelled." };
+
+  if (await sessionOver(booking.doctorId, dbToDay(booking.date), booking.session)) return { error: SESSION_OVER };
 
   const result = await confirmBooking({ bookingId: booking.id, payBy: "FREE", staffUserId: null });
   if ("error" in result) return { error: result.error };
@@ -231,6 +238,8 @@ export async function startGatewayPayment(_: ConsultState, form: FormData): Prom
     if (earlier === "PAID" || earlier === "PAID_NEEDS_DESK") redirect(`/book/${code}`);
   }
 
+  if (await sessionOver(booking.doctorId, dbToDay(booking.date), booking.session)) return { error: SESSION_OVER };
+
   // A fresh order for each attempt; Cashfree does not take the same order id twice.
   const orderId = bookingOrderId(booking.id);
   const origin = await siteUrl();
@@ -241,6 +250,8 @@ export async function startGatewayPayment(_: ConsultState, form: FormData): Prom
       paise: booking.feePaise,
       customer: { id: `p${booking.phone}`, name: booking.name, phone: booking.phone },
       returnUrl: `${origin}/book/${code}?paid=1`,
+      // A payment page left open must not take money long after the session.
+      minutesOpen: 30,
       note: `Online consultation ${booking.code.slice(0, 6).toUpperCase()}`,
     });
     paymentSessionId = order.payment_session_id;

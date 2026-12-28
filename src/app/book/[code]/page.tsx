@@ -17,6 +17,7 @@ import { dbToDay, formatDay } from "@/lib/dates";
 import { PublicFooter } from "@/features/legal/parts";
 import { visitDetailsByJoinCode } from "@/features/consultation/save-link";
 import { SaveLinkCard } from "@/features/consultation/save-link-parts";
+import { sessionOver } from "@/features/appointments/queries";
 import { siteUrl } from "@/lib/site";
 import { emailReady } from "@/lib/email";
 
@@ -46,6 +47,8 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
   const ref = bookingRef(booking.code);
   const day = dbToDay(booking.date);
   const feeLabel = booking.feePaise === 0 ? "Free" : formatMoney(booking.feePaise);
+
+  const over = booking.status === "AWAITING_PAYMENT" && await sessionOver(booking.doctor.id, day, booking.session);
 
   const upi = booking.status === "AWAITING_PAYMENT" && booking.feePaise > 0 ? upiPayment(settings, booking.feePaise, ref) : null;
 
@@ -125,11 +128,31 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
             </div>
           )}
 
-          {booking.status === "AWAITING_PAYMENT" && booking.feePaise === 0 && (
+          {over && (
+            <div className="space-y-4">
+              <p className="rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">
+                This session has already ended, so please do not pay for this booking. Choose a new time instead.
+              </p>
+              <Link href={`/book?doctor=${booking.doctor.id}`} className="button w-full">Choose a new time</Link>
+              {booking.feePaise > 0 && (
+                <details>
+                  <summary className="w-fit cursor-pointer text-sm text-muted">Already paid for this booking?</summary>
+                  <div className="space-y-3 pt-3">
+                    <p className="text-sm text-muted">
+                      If you paid online, refresh this page in a few minutes. If you paid by UPI, send the reference number and the hospital will call you.
+                    </p>
+                    <UpiReferenceForm code={booking.code} />
+                  </div>
+                </details>
+              )}
+            </div>
+          )}
+
+          {!over && booking.status === "AWAITING_PAYMENT" && booking.feePaise === 0 && (
             <FreeConfirmButton code={booking.code} />
           )}
 
-          {booking.status === "AWAITING_PAYMENT" && booking.feePaise > 0 && (
+          {!over && booking.status === "AWAITING_PAYMENT" && booking.feePaise > 0 && (
             <div className="space-y-5">
               {backFromGateway && (
                 <p className="rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">

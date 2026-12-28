@@ -36,7 +36,7 @@ export async function gatewayCall<T>(path: string, init: RequestInit = {}) {
 
 type Order = { order_id: string; order_status: "ACTIVE" | "PAID" | "EXPIRED" | "TERMINATED" | "TERMINATION_REQUESTED"; order_amount: number; payment_session_id?: string };
 
-export function createOrder(input: { orderId: string; paise: number; customer: { id: string; name: string; phone: string }; returnUrl: string; note: string }) {
+export function createOrder(input: { orderId: string; paise: number; customer: { id: string; name: string; phone: string }; returnUrl: string; note: string; minutesOpen?: number }) {
   return gatewayCall<Order>("/orders", {
     method: "POST",
     body: JSON.stringify({
@@ -44,6 +44,7 @@ export function createOrder(input: { orderId: string; paise: number; customer: {
       order_amount: input.paise / 100,
       order_currency: "INR",
       order_note: input.note,
+      ...(input.minutesOpen && { order_expiry_time: new Date(Date.now() + input.minutesOpen * 60_000).toISOString() }),
       customer_details: { customer_id: input.customer.id, customer_name: input.customer.name, customer_phone: input.customer.phone },
       order_meta: { return_url: input.returnUrl },
     }),

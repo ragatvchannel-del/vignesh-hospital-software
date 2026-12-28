@@ -1,6 +1,6 @@
 import "server-only";
 import type { DaySession } from "@/generated/prisma/enums";
-import { dayToDb, weekdayOf } from "@/lib/dates";
+import { dayToDb, hasPassed, weekdayOf } from "@/lib/dates";
 import { db } from "@/lib/db";
 
 export function listDoctors() {
@@ -38,6 +38,12 @@ export async function sessionsOn(doctorId: string, day: string) {
         booked: counts.find((c) => c.session === session)?._count ?? 0,
       }));
   return { onLeave: Boolean(leave), sessions };
+}
+
+/** Whether a doctor's session on a day has already finished. */
+export async function sessionOver(doctorId: string, day: string, session: DaySession) {
+  const hours = await db.doctorHours.findUnique({ where: { doctorId_session: { doctorId, session } }, select: { endMinute: true } });
+  return hasPassed(day, hours?.endMinute ?? 24 * 60);
 }
 
 export function listAppointments(day: string, doctorId?: string) {

@@ -60,6 +60,12 @@ export function minutesOf(instant: Date) {
   return hour * 60 + minute;
 }
 
+/** Whether a time of day, in minutes after midnight, has passed on that day in hospital time. */
+export function hasPassed(day: string, minute: number, now = new Date()) {
+  const current = toDay(now);
+  return day < current || (day === current && minutesOf(now) >= minute);
+}
+
 /** The moment a "HH:MM" clock time happens on a day in India. */
 export const atClock = (day: string, time: string) => new Date(`${day}T${time}:00+05:30`);
 

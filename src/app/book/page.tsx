@@ -8,7 +8,7 @@ import { getSettings } from "@/features/billing/queries";
 import { PublicBookingForm } from "@/features/consultation/booking-controls";
 import { onlineDoctors } from "@/features/consultation/queries";
 import { BOOK_DAYS_AHEAD } from "@/features/consultation/rules";
-import { addDays, formatDay, isDay, today } from "@/lib/dates";
+import { addDays, formatDay, hasPassed, isDay, today } from "@/lib/dates";
 import { PublicFooter } from "@/features/legal/parts";
 
 export const metadata: Metadata = { title: "Book online consultation" };
@@ -43,8 +43,19 @@ export default async function PublicBookPage({ searchParams }: Props) {
   const now = today();
   const maxDay = addDays(now, BOOK_DAYS_AHEAD);
   const selectedDoctor = doctors.find((d) => d.id === params.doctor) ?? (doctors.length === 1 ? doctors[0] : undefined);
-  const day = isDay(params.date) && params.date >= now && params.date <= maxDay ? params.date : now;
-  const availability = selectedDoctor ? await sessionsOn(selectedDoctor.id, day) : null;
+  const chosenDay = isDay(params.date) && params.date >= now && params.date <= maxDay ? params.date : null;
+  // Sessions that have finished today are not offered.
+  const openSessions = async (doctorId: string, on: string) => {
+    const found = await sessionsOn(doctorId, on);
+    const sessions = found.sessions.filter((s) => !hasPassed(on, s.endMinute));
+    return { ...found, sessions, over: found.sessions.length > 0 && sessions.length === 0 };
+  };
+  let day = chosenDay ?? now;
+  let availability = selectedDoctor ? await openSessions(selectedDoctor.id, day) : null;
+  if (selectedDoctor && !chosenDay && availability?.over) {
+    day = addDays(now, 1);
+    availability = await openSessions(selectedDoctor.id, day);
+  }
   const feeLabel = settings.onlineFeePaise === 0 ? "Free" : formatMoney(settings.onlineFeePaise);
 
   return (
@@ -97,7 +108,7 @@ export default async function PublicBookPage({ searchParams }: Props) {
                   />
                 ) : (
                   <p className="rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">
-                    {selectedDoctor.name} {availability.onLeave ? "is on leave" : "has no sessions"} on{" "}
+                    {selectedDoctor.name} {availability.onLeave ? "is on leave" : availability.over ? "has finished all sessions" : "has no sessions"} on{" "}
                     {formatDay(day, { weekday: "long", day: "numeric", month: "long" })}. Try another day.
                   </p>
                 )
