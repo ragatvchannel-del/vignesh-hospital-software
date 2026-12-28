@@ -6,13 +6,18 @@ import { sendHospitalAlert } from "./booking-email";
 import { gatewayReady, getOrder } from "./cashfree";
 import { confirmBooking } from "./confirm";
 
+/** The order id of one payment attempt. It carries the booking, so news about an older attempt still finds it. */
+export const bookingOrderId = (bookingId: string) => `vh_${bookingId}_${Date.now().toString(36)}`;
+export const bookingIdOfOrder = (orderId: string) => /^vh_([a-z0-9]{20,})_[a-z0-9]+$/.exec(orderId)?.[1] ?? null;
+
 export type Settled = "PAID" | "NOT_PAID" | "PAID_NEEDS_DESK" | "UNKNOWN";
 
 /**
  * Asks Cashfree whether the booking's order was paid, and if so confirms the
  * booking. Safe to call any number of times; only the gateway's answer counts.
+ * Pass orderId to check one attempt; otherwise the latest attempt is checked.
  */
-export async function settleGatewayPayment(bookingId: string): Promise<Settled> {
+export async function settleGatewayPayment(bookingId: string, orderId?: string): Promise<Settled> {
   const booking = await db.onlineBooking.findUnique({ where: { id: bookingId } });
   if (!booking?.gatewayOrderId || !gatewayReady()) return "UNKNOWN";
   if (booking.status === "CONFIRMED") return "PAID";
@@ -20,7 +25,7 @@ export async function settleGatewayPayment(bookingId: string): Promise<Settled> 
 
   let order;
   try {
-    order = await getOrder(booking.gatewayOrderId);
+    order = await getOrder(orderId ?? booking.gatewayOrderId);
   } catch {
     return "UNKNOWN";
   }

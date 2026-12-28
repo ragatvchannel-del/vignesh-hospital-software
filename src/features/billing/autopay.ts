@@ -12,7 +12,8 @@ import { OPEN_LINK_STATUSES } from "./pay-link-rules";
 import { formatMoney } from "./money";
 import { billNumber } from "./rules";
 
-export const autopayReady = gatewayReady;
+/** Cashfree must approve Subscriptions for the account first; then set CASHFREE_SUBSCRIPTIONS=on. */
+export const autopayReady = () => gatewayReady() && process.env.CASHFREE_SUBSCRIPTIONS === "on";
 
 type Subscription = {
   subscription_id: string;

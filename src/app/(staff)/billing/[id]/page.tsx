@@ -16,7 +16,7 @@ import { EmiSchedule, ReminderLink } from "@/features/billing/emi-parts";
 import { dbDayLabel } from "@/features/billing/labels";
 import { formatMoney, formatRate } from "@/features/billing/money";
 import { PayLinkCard } from "@/features/billing/pay-link-parts";
-import { isOpenLink } from "@/features/billing/pay-link-rules";
+import { isOpenLink, linkAllowed } from "@/features/billing/pay-link-rules";
 import { payLinksReady, runPayLinks } from "@/features/billing/pay-links";
 import { billScope, getSettings } from "@/features/billing/queries";
 import { billNumber, DEPARTMENT_LABELS, isManager, METHOD_LABELS } from "@/features/billing/rules";
@@ -107,7 +107,7 @@ export default async function BillPage({ params, searchParams }: { params: Promi
   if (plan?.mandates.some((m) => isLiveMandate(m.status))) after(() => runAutopay());
   const openLinks = bill.paymentLinks.filter((l) => isOpenLink(l.status));
   const linkPaise = openLinks.reduce((sum, l) => sum + l.amountPaise, 0);
-  const linkRoom = bill.cancelledAt ? 0 : Math.max(counterPaise - linkPaise, 0);
+  const linkRoom = bill.cancelledAt || !linkAllowed(bill.department) ? 0 : Math.max(counterPaise - linkPaise, 0);
   if (openLinks.length) after(() => runPayLinks());
   const showLinks = bill.paymentLinks.length > 0 || (payLinksReady() && linkRoom > 0);
   const site = plan || showLinks ? await siteUrl() : "";
@@ -270,7 +270,7 @@ export default async function BillPage({ params, searchParams }: { params: Promi
               {isManager(user.role) && !progress.complete && <StopPlanForm planId={plan.id} />}
             </section>
           )}
-          {plan && progress && (!progress.complete || plan.mandates.length > 0) && (
+          {plan && progress && ((autopayReady() && !progress.complete) || plan.mandates.length > 0) && (
             <AutopayCard
               billId={bill.id} planId={plan.id} mandates={plan.mandates} ready={autopayReady()} manager={isManager(user.role)}
               phone={plan.phone} customer={bill.customerName} hospital={settings.name} site={site}

@@ -36,3 +36,6 @@ export function paidWithLabel(group: string | null | undefined) {
   if (!group) return "Online";
   return GROUP_LABELS[group] ?? group.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 }
+
+/** Cashfree approved the account for consultation fees only, so no other bill may be paid through it. */
+export const linkAllowed = (department: string) => department === "CONSULTATION";

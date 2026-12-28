@@ -7,7 +7,7 @@ import { writeAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { OPEN_CHARGE_STATUSES } from "./autopay-rules";
 import { formatMoney } from "./money";
-import { LINK_DAYS, MIN_LINK_PAISE, OPEN_LINK_STATUSES, paidWithLabel } from "./pay-link-rules";
+import { linkAllowed, LINK_DAYS, MIN_LINK_PAISE, OPEN_LINK_STATUSES, paidWithLabel } from "./pay-link-rules";
 import { billNumber } from "./rules";
 
 export const payLinksReady = gatewayReady;
@@ -62,6 +62,7 @@ export async function startLink(input: {
     const bill = await tx.bill.findFirst({ where: { AND: [{ id: input.billId }, input.scope] } });
     if (!bill) return { error: "This bill could not be found." } as const;
     if (bill.cancelledAt) return { error: "This bill is cancelled." } as const;
+    if (!linkAllowed(bill.department)) return { error: "Only consultation bills can be paid through Cashfree. Take cash, card or UPI at the counter." } as const;
     const { due, autopay, links, room } = await roomForLink(tx, bill);
     if (due <= 0) return { error: "This bill is already fully paid." } as const;
     if (input.amountPaise < MIN_LINK_PAISE) return { error: `A link must be for at least ${formatMoney(MIN_LINK_PAISE)}.` } as const;

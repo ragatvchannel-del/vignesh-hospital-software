@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { after } from "next/server";
 import { runAutopay } from "@/features/billing/autopay";
 import { runPayLinks } from "@/features/billing/pay-links";
+import { bookingIdOfOrder, settleGatewayPayment } from "@/features/consultation/gateway";
 import { settleVisitFee } from "@/features/consultation/visit-fee";
 import { db } from "@/lib/db";
 import { siteUrl } from "@/lib/site";
@@ -41,6 +42,12 @@ export async function POST(request: Request) {
   // Payments on a bill's payment link.
   const order = data.order as { order_id?: string } | undefined;
   if (order?.order_id) {
+    // A patient's own online booking, even if they closed the page after paying.
+    const bookingId = bookingIdOfOrder(order.order_id);
+    if (bookingId && await db.onlineBooking.findUnique({ where: { id: bookingId }, select: { id: true } })) {
+      // An error answer makes Cashfree send the news again later.
+      if ((await settleGatewayPayment(bookingId, order.order_id)) === "UNKNOWN") return new Response("Try again", { status: 503 });
+    }
     const link = await db.paymentLink.findUnique({ where: { orderId: order.order_id }, select: { id: true } });
     if (link) after(() => runPayLinks({ force: true, linkIds: [link.id] }));
     // The fee of an online visit booked by staff.

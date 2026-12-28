@@ -19,7 +19,7 @@ import { siteUrl } from "@/lib/site";
 import { createOrder, gatewayMode, gatewayReady } from "./cashfree";
 import { sendHospitalAlert } from "./booking-email";
 import { confirmBooking } from "./confirm";
-import { settleGatewayPayment } from "./gateway";
+import { bookingOrderId, settleGatewayPayment } from "./gateway";
 import { ensureRoom, joinUrl, videoReady } from "./daily";
 import {
   BOOK_DAYS_AHEAD, DESK_ROLES, feeBlocksJoin, isUpiId, upiIdOfLink, isUtr, MAX_UNPAID_PER_PHONE, SETTINGS_ROLES, UNPAID_HOURS,
@@ -232,7 +232,7 @@ export async function startGatewayPayment(_: ConsultState, form: FormData): Prom
   }
 
   // A fresh order for each attempt; Cashfree does not take the same order id twice.
-  const orderId = `vh_${booking.id}_${Date.now().toString(36)}`;
+  const orderId = bookingOrderId(booking.id);
   const origin = await siteUrl();
   let paymentSessionId: string | undefined;
   try {
