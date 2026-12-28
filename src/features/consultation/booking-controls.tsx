@@ -12,13 +12,13 @@ import { sendVisitUtr, startVisitPayment } from "./visit-fee-actions";
 type BookingFormProps = {
   doctorId: string;
   date: string;
-  sessions: SessionOption[];
+  sessions: (SessionOption & { ended: boolean })[];
   feeLabel: string;
 };
 
 export function PublicBookingForm({ doctorId, date, sessions, feeLabel }: BookingFormProps) {
   const [state, action, pending] = useActionState(createOnlineBooking, undefined);
-  const firstFree = sessions.find((s) => s.booked < s.maxPatients)?.session;
+  const firstFree = sessions.find((s) => !s.ended && s.booked < s.maxPatients)?.session;
   const values = state?.values ?? {};
 
   return (
@@ -29,18 +29,18 @@ export function PublicBookingForm({ doctorId, date, sessions, feeLabel }: Bookin
       <fieldset>
         <legend className="label mb-1.5">Choose session</legend>
         <div className="grid gap-3 sm:grid-cols-2">
-          {sessions.map(({ session, startMinute, endMinute, booked, maxPatients }) => {
-            const full = booked >= maxPatients;
+          {sessions.map(({ session, startMinute, endMinute, booked, maxPatients, ended }) => {
+            const closed = ended || booked >= maxPatients;
             return (
               <label
                 key={session}
-                className={`flex items-start gap-3 rounded-lg border border-control p-4 has-checked:border-brand has-checked:bg-brand-soft ${full ? "opacity-60" : "cursor-pointer"}`}
+                className={`flex items-start gap-3 rounded-lg border border-control p-4 has-checked:border-brand has-checked:bg-brand-soft ${closed ? "cursor-not-allowed bg-canvas opacity-55" : "cursor-pointer"}`}
               >
-                <input type="radio" name="session" value={session} defaultChecked={session === firstFree} disabled={full} className="check mt-1" required />
+                <input type="radio" name="session" value={session} defaultChecked={session === firstFree} disabled={closed} className="check mt-1" required />
                 <span>
                   <span className="block font-medium">{SESSION_LABELS[session]}</span>
                   <span className="block text-sm text-muted">{formatMinutes(startMinute)} to {formatMinutes(endMinute)}</span>
-                  <span className="block text-sm">{full ? "Full" : `${maxPatients - booked} places free`}</span>
+                  <span className="block text-sm">{ended ? "Time over" : closed ? "Full" : `${maxPatients - booked} places free`}</span>
                 </span>
               </label>
             );

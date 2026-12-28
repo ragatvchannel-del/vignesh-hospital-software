@@ -3,12 +3,14 @@ import Link from "next/link";
 import { Mark } from "@/components/mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { sessionsOn } from "@/features/appointments/queries";
+import { SESSION_LABELS } from "@/features/appointments/status";
 import { formatMoney } from "@/features/billing/money";
 import { getSettings } from "@/features/billing/queries";
 import { PublicBookingForm } from "@/features/consultation/booking-controls";
 import { onlineDoctors } from "@/features/consultation/queries";
 import { BOOK_DAYS_AHEAD } from "@/features/consultation/rules";
-import { addDays, formatDay, hasPassed, isDay, today } from "@/lib/dates";
+import { SlotPicker } from "@/features/consultation/slot-picker";
+import { addDays, formatDay, formatMinutes, hasPassed, isDay, today } from "@/lib/dates";
 import { PublicFooter } from "@/features/legal/parts";
 
 export const metadata: Metadata = { title: "Book online consultation" };
@@ -44,17 +46,30 @@ export default async function PublicBookPage({ searchParams }: Props) {
   const maxDay = addDays(now, BOOK_DAYS_AHEAD);
   const selectedDoctor = doctors.find((d) => d.id === params.doctor) ?? (doctors.length === 1 ? doctors[0] : undefined);
   const chosenDay = isDay(params.date) && params.date >= now && params.date <= maxDay ? params.date : null;
-  // Sessions that have finished today are not offered.
-  const openSessions = async (doctorId: string, on: string) => {
+  // Sessions that have finished today are shown, but cannot be chosen.
+  const sessionsFor = async (doctorId: string, on: string) => {
     const found = await sessionsOn(doctorId, on);
-    const sessions = found.sessions.filter((s) => !hasPassed(on, s.endMinute));
-    return { ...found, sessions, over: found.sessions.length > 0 && sessions.length === 0 };
+    const sessions = found.sessions.map((s) => ({ ...s, ended: hasPassed(on, s.endMinute) }));
+    return { ...found, sessions, over: sessions.length > 0 && sessions.every((s) => s.ended) };
   };
   let day = chosenDay ?? now;
-  let availability = selectedDoctor ? await openSessions(selectedDoctor.id, day) : null;
+  let availability = selectedDoctor ? await sessionsFor(selectedDoctor.id, day) : null;
   if (selectedDoctor && !chosenDay && availability?.over) {
     day = addDays(now, 1);
-    availability = await openSessions(selectedDoctor.id, day);
+    availability = await sessionsFor(selectedDoctor.id, day);
+  }
+  const openSessions = (availability?.sessions ?? []).filter((s) => !s.ended && s.booked < s.maxPatients);
+  const dayName = formatDay(day, { weekday: "long", day: "numeric", month: "long" });
+  let summary: string | null = null;
+  if (selectedDoctor && availability) {
+    const times = openSessions.map((s) => `${SESSION_LABELS[s.session]} (${formatMinutes(s.startMinute)} to ${formatMinutes(s.endMinute)})`);
+    const why = availability.onLeave ? "is on leave"
+      : availability.over ? "has finished all sessions"
+      : availability.sessions.length > 0 ? "has no places left"
+      : "has no sessions";
+    summary = times.length > 0
+      ? `Open on ${dayName}: ${times.join(" and ")}.`
+      : `${selectedDoctor.name} ${why} on ${dayName}. Choose another date.`;
   }
   const feeLabel = settings.onlineFeePaise === 0 ? "Free" : formatMoney(settings.onlineFeePaise);
 
@@ -78,40 +93,21 @@ export default async function PublicBookPage({ searchParams }: Props) {
             <p className="text-sm text-muted">No doctors are available for online consultation right now.</p>
           ) : (
             <>
-              <form method="get" action="/book" className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end">
-                <label className="label">
-                  Doctor
-                  <select name="doctor" className="field" defaultValue={selectedDoctor?.id ?? ""} required>
-                    <option value="" disabled>Choose a doctor</option>
-                    {doctors.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.speciality ? `${d.name} (${d.speciality})` : d.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="label">
-                  Date
-                  <input type="date" name="date" min={now} max={maxDay} defaultValue={day} className="field" required />
-                </label>
-                <button type="submit" className="button-quiet">Check slots</button>
-              </form>
+              <SlotPicker
+                doctors={doctors.map((d) => ({ id: d.id, label: d.speciality ? `${d.name} (${d.speciality})` : d.name }))}
+                doctorId={selectedDoctor?.id ?? ""} day={day} minDay={now} maxDay={maxDay}
+                summary={summary} open={openSessions.length > 0}
+              />
 
-              {selectedDoctor && availability && (
-                availability.sessions.length > 0 ? (
-                  <PublicBookingForm
-                    key={`${selectedDoctor.id}:${day}`}
-                    doctorId={selectedDoctor.id}
-                    date={day}
-                    sessions={availability.sessions}
-                    feeLabel={feeLabel}
-                  />
-                ) : (
-                  <p className="rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">
-                    {selectedDoctor.name} {availability.onLeave ? "is on leave" : availability.over ? "has finished all sessions" : "has no sessions"} on{" "}
-                    {formatDay(day, { weekday: "long", day: "numeric", month: "long" })}. Try another day.
-                  </p>
-                )
+              {selectedDoctor && availability && availability.sessions.length > 0 && (
+                <PublicBookingForm
+                  // A new form when a choice disappears, so an ended session never stays chosen.
+                  key={`${selectedDoctor.id}:${day}:${openSessions.map((s) => s.session).join()}`}
+                  doctorId={selectedDoctor.id}
+                  date={day}
+                  sessions={availability.sessions}
+                  feeLabel={feeLabel}
+                />
               )}
             </>
           )}
