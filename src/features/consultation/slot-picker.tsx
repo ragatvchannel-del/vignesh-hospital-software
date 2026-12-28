@@ -31,7 +31,7 @@ export function SlotPicker({ doctors, doctorId, day, minDay, maxDay, summary, op
     const data = new FormData(form);
     const query = new URLSearchParams({ doctor: String(data.get("doctor")), date: String(data.get("date")) });
     startChecking(() => {
-      router.replace(`/book?${query}`, { scroll: false });
+      router.replace(`/customer-booking?${query}`, { scroll: false });
       // The address may be the same as before; ask for the free places again anyway.
       router.refresh();
     });
@@ -43,7 +43,7 @@ export function SlotPicker({ doctors, doctorId, day, minDay, maxDay, summary, op
       {/* Works as a plain form too, before the page's script has loaded. */}
       <form
         method="get"
-        action="/book"
+        action="/customer-booking"
         onSubmit={(event) => { event.preventDefault(); check(event.currentTarget); }}
         className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end"
       >

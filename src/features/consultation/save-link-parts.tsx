@@ -30,7 +30,7 @@ export function SaveLinkCard({ visit, calendarHref, reference }: { visit: VisitD
         </a>
       </div>
       <p className="text-xs text-muted">
-        Lost the link later? Open <Link href="/book/find" className="link">Find my booking</Link> and enter your mobile number and reference <strong>{reference}</strong>.
+        Lost the link later? Open <Link href="/customer-booking/find" className="link">Find my booking</Link> and enter your mobile number and reference <strong>{reference}</strong>.
       </p>
     </div>
   );

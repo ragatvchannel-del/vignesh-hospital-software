@@ -133,7 +133,7 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
               <p className="rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">
                 This session has already ended, so please do not pay for this booking. Choose a new time instead.
               </p>
-              <Link href={`/book?doctor=${booking.doctor.id}`} className="button w-full">Choose a new time</Link>
+              <Link href={`/customer-booking?doctor=${booking.doctor.id}`} className="button w-full">Choose a new time</Link>
               {booking.feePaise > 0 && (
                 <details>
                   <summary className="w-fit cursor-pointer text-sm text-muted">Already paid for this booking?</summary>
@@ -182,7 +182,7 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
 
           {booking.status === "CANCELLED" && (
             <p className="text-sm text-muted">
-              This booking is cancelled. <Link href="/book" className="link">Book again</Link>
+              This booking is cancelled. <Link href="/customer-booking" className="link">Book again</Link>
             </p>
           )}
         </section>

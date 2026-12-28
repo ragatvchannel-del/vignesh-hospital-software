@@ -29,7 +29,7 @@ export function OnlineSettingsForm({ settings }: Props) {
         />
         <span>
           <span className="font-medium">Allow patients to book online</span>
-          <span className="block text-sm text-muted">Turns on the public /book page for online video consultations.</span>
+          <span className="block text-sm text-muted">Turns on the public /customer-booking page for online video consultations.</span>
         </span>
       </label>
 

@@ -29,7 +29,7 @@ export async function findBooking(_: FindState, form: FormData): Promise<FindSta
   if (match[1] === "OB") {
     const bookings = await db.onlineBooking.findMany({ where: { phone, date: { gte: since } }, select: { code: true }, take: 100 });
     const found = bookings.find((b) => bookingRef(b.code) === wanted);
-    if (found) redirect(`/book/${found.code}`);
+    if (found) redirect(`/customer-booking/${found.code}`);
   } else {
     const visits = await db.appointment.findMany({
       where: { mode: "ONLINE", joinCode: { not: null }, date: { gte: since }, patient: { phone } },

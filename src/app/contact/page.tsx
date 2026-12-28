@@ -25,7 +25,7 @@ export default async function ContactPage() {
 
       <Part title="Online consultations">
         <ul>
-          <li><Link href="/book" className="link">Book an online video consultation</Link></li>
+          <li><Link href="/customer-booking" className="link">Book an online video consultation</Link></li>
           <li>Your booking page, video call link and prescription are sent to you when you book. Keep these links private.</li>
           <li>To cancel or change a booking, see our <Link href="/refund-policy" className="link">Refund &amp; Cancellation Policy</Link>.</li>
         </ul>

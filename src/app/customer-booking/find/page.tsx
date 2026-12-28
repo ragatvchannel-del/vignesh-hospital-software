@@ -30,7 +30,7 @@ export default async function FindBookingPage() {
         </section>
         <p className="text-center text-sm text-muted">
           {settings.phone ? <>No reference? Call <a href={`tel:${settings.phone}`} className="link">{settings.phone}</a>. </> : null}
-          <Link href="/book" className="link">Book a new consultation</Link>
+          <Link href="/customer-booking" className="link">Book a new consultation</Link>
         </p>
         <PublicFooter className="pt-2" />
       </main>

@@ -172,7 +172,7 @@ export async function createOnlineBooking(_: ConsultState, form: FormData): Prom
       status: "AWAITING_PAYMENT",
     },
   });
-  redirect(`/book/${code}`);
+  redirect(`/customer-booking/${code}`);
 }
 
 export async function confirmFreeBooking(_: ConsultState, form: FormData): Promise<ConsultState> {
@@ -187,7 +187,7 @@ export async function confirmFreeBooking(_: ConsultState, form: FormData): Promi
 
   const result = await confirmBooking({ bookingId: booking.id, payBy: "FREE", staffUserId: null });
   if ("error" in result) return { error: result.error };
-  revalidatePath(`/book/${code}`);
+  revalidatePath(`/customer-booking/${code}`);
   revalidatePath("/consultation", "layout");
   revalidatePath("/appointments", "layout");
   return { success: "Your consultation is confirmed." };
@@ -217,7 +217,7 @@ export async function submitUpiReference(_: ConsultState, form: FormData): Promi
     const origin = await siteUrl();
     after(() => sendHospitalAlert(booking.id, origin, { kind: "check-utr" }));
   }
-  revalidatePath(`/book/${code}`);
+  revalidatePath(`/customer-booking/${code}`);
   revalidatePath("/consultation", "layout");
   return { success: "Submitted. The hospital desk will verify your payment and confirm your slot shortly." };
 }
@@ -227,7 +227,7 @@ export async function startGatewayPayment(_: ConsultState, form: FormData): Prom
   const code = String(form.get("code") ?? "").trim();
   const booking = await db.onlineBooking.findUnique({ where: { code } });
   if (!booking) return { error: "This booking could not be found." };
-  if (booking.status === "CONFIRMED") redirect(`/book/${code}`);
+  if (booking.status === "CONFIRMED") redirect(`/customer-booking/${code}`);
   if (booking.status === "CANCELLED") return { error: "This booking has been cancelled." };
   if (booking.status === "CHECKING_PAYMENT") return { error: "Your payment is being checked by the hospital. Please wait for their confirmation." };
   if (booking.feePaise <= 0) return { error: "No payment is needed for this booking." };
@@ -235,7 +235,7 @@ export async function startGatewayPayment(_: ConsultState, form: FormData): Prom
   // An earlier attempt may already have gone through.
   if (booking.gatewayOrderId) {
     const earlier = await settleGatewayPayment(booking.id);
-    if (earlier === "PAID" || earlier === "PAID_NEEDS_DESK") redirect(`/book/${code}`);
+    if (earlier === "PAID" || earlier === "PAID_NEEDS_DESK") redirect(`/customer-booking/${code}`);
   }
 
   if (await sessionOver(booking.doctorId, dbToDay(booking.date), booking.session)) return { error: SESSION_OVER };
@@ -249,7 +249,7 @@ export async function startGatewayPayment(_: ConsultState, form: FormData): Prom
       orderId,
       paise: booking.feePaise,
       customer: { id: `p${booking.phone}`, name: booking.name, phone: booking.phone },
-      returnUrl: `${origin}/book/${code}?paid=1`,
+      returnUrl: `${origin}/customer-booking/${code}?paid=1`,
       // A payment page left open must not take money long after the session.
       minutesOpen: 30,
       note: `Online consultation ${booking.code.slice(0, 6).toUpperCase()}`,
@@ -323,7 +323,7 @@ export async function flagBookingProblem(_: ConsultState, form: FormData): Promi
     });
   });
   revalidatePath("/consultation", "layout");
-  revalidatePath(`/book/${booking.code}`);
+  revalidatePath(`/customer-booking/${booking.code}`);
   return { success: "Note saved and shown to the patient." };
 }
 
@@ -349,7 +349,7 @@ export async function cancelOnlineBooking(_: ConsultState, form: FormData): Prom
     });
   });
   revalidatePath("/consultation", "layout");
-  revalidatePath(`/book/${booking.code}`);
+  revalidatePath(`/customer-booking/${booking.code}`);
   redirect(`/consultation/bookings?cancelled=${bookingId}`);
 }
 
@@ -382,7 +382,7 @@ export async function saveOnlineSettings(_: ConsultState, form: FormData): Promi
     });
   });
   revalidatePath("/consultation", "layout");
-  revalidatePath("/book", "layout");
+  revalidatePath("/customer-booking", "layout");
   return { success: "Online consultation settings saved." };
 }
 
@@ -398,7 +398,7 @@ export async function toggleDoctorOnline(form: FormData) {
     });
   });
   revalidatePath("/consultation", "layout");
-  revalidatePath("/book", "layout");
+  revalidatePath("/customer-booking", "layout");
 }
 
 /* ──────────────────────────── Prescriptions ─────────────────────────────── */

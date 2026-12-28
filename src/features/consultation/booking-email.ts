@@ -79,8 +79,8 @@ export async function sendBookingEmail(bookingId: string, origin: string): Promi
     join: v.joinUrl,
     google: googleCalendarUrl(v),
     calendarFile: `${origin}/join/${joinCode}/calendar`,
-    booking: `${origin}/book/${booking.code}`,
-    find: `${origin}/book/find`,
+    booking: `${origin}/customer-booking/${booking.code}`,
+    find: `${origin}/customer-booking/find`,
   };
   const rows: Row[] = [
     ["Patient", booking.name],

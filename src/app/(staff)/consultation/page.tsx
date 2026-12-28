@@ -33,7 +33,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
   ]);
 
   const ready = videoReady();
-  const bookUrl = `${origin}/book`;
+  const bookUrl = `${origin}/customer-booking`;
 
   return (
     <>
@@ -74,7 +74,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
           </div>
           <div className="flex flex-wrap gap-2">
             <CopyLink url={bookUrl} compact />
-            <Link href="/book" target="_blank" className="button-quiet button-small">
+            <Link href="/customer-booking" target="_blank" className="button-quiet button-small">
               <ExternalLink size={15} aria-hidden />Open page
             </Link>
           </div>

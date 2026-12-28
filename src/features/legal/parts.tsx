@@ -57,7 +57,7 @@ export function PolicyPage({ hospital, title, intro, children, dated = true }: {
             <Mark />
             <span className="text-lg font-semibold">{hospital.name}</span>
           </div>
-          <Link href="/book" className="button-quiet button-small">Book online consultation</Link>
+          <Link href="/customer-booking" className="button-quiet button-small">Book online consultation</Link>
         </header>
 
         <article className="card space-y-6 p-6 sm:p-8">
