@@ -1,18 +1,18 @@
-import { ExternalLink, MessageCircle, Settings, Video } from "lucide-react";
+import { CalendarClock, ExternalLink, MessageCircle, Settings, Video } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { formatMoney } from "@/features/billing/money";
 import { FEE_LABELS, FEE_STYLES, feeBlocksJoin } from "@/features/consultation/rules";
-import { SESSION_LABELS } from "@/features/appointments/status";
 import { getSettings } from "@/features/billing/queries";
 import { CopyLink } from "@/features/consultation/copy-link";
 import { videoReady } from "@/features/consultation/daily";
 import { checkingPaymentCount, onlineConsultations } from "@/features/consultation/queries";
+import { timeLabel, visitTimes } from "@/features/consultation/save-link";
 import { DoctorJoinButton } from "@/features/consultation/video-button";
 import { whatsappLink } from "@/features/crm/rules";
-import { dbToDay, formatDay } from "@/lib/dates";
+import { dbToDay } from "@/lib/dates";
 import { requireModule } from "@/lib/session";
 import { siteUrl } from "@/lib/site";
 
@@ -32,6 +32,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
     isAdmin ? checkingPaymentCount() : Promise.resolve(0),
   ]);
 
+  const times = await visitTimes(visits.map((v) => ({ id: v.id, doctorId: v.doctor.id, day: dbToDay(v.date), session: v.session })));
   const ready = videoReady();
   const bookUrl = `${origin}/customer-booking`;
 
@@ -41,6 +42,9 @@ export default async function ConsultationPage({ searchParams }: Props) {
         title="Online consultation"
         actions={
           <div className="flex flex-wrap gap-2">
+            <Link href="/consultation/times" className="button-quiet">
+              <CalendarClock size={16} aria-hidden />Online times
+            </Link>
             {isAdmin && (
               <Link href="/consultation/bookings" className="button-quiet">
                 Online bookings{pendingPayments > 0 ? ` (${pendingPayments})` : ""}
@@ -107,7 +111,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
       ) : (
         <ul className="card divide-y divide-line overflow-hidden">
           {visits.map((visit) => {
-            const day = dbToDay(visit.date);
+            const when = timeLabel(times.get(visit.id)!);
             const joinUrl = visit.joinCode ? `${origin}/join/${visit.joinCode}` : null;
             const feeDue = visit.status !== "CANCELLED" && feeBlocksJoin(visit.feeStatus);
             return (
@@ -124,7 +128,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
                     )}
                   </div>
                   <p className="text-sm text-muted">
-                    {formatDay(day)}, {SESSION_LABELS[visit.session].toLowerCase()} · {visit.doctor.name}
+                    {when} · {visit.doctor.name}
                   </p>
                   {visit.reason && <p className="text-sm">{visit.reason}</p>}
                 </div>
@@ -139,7 +143,7 @@ export default async function ConsultationPage({ searchParams }: Props) {
                       <a
                         href={whatsappLink(
                           visit.patient.phone,
-                          `Dear ${visit.patient.name}, your online consultation with ${visit.doctor.name} is on ${formatDay(day)} (${SESSION_LABELS[visit.session].toLowerCase()}), token ${visit.token}. ${feeDue ? `Please pay the consultation fee of ${formatMoney(visit.feePaise ?? 0)} on this page, then join there: ` : "Join here: "}${joinUrl}`,
+                          `Dear ${visit.patient.name}, your online consultation with ${visit.doctor.name} is on ${when}, token ${visit.token}. ${feeDue ? `Please pay the consultation fee of ${formatMoney(visit.feePaise ?? 0)} on this page, then join there: ` : "Join here: "}${joinUrl}`,
                         )}
                         target="_blank"
                         rel="noreferrer"

@@ -6,21 +6,22 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { formatClock } from "@/lib/dates";
 
 type Props = {
-  doctors: { id: string; label: string }[];
+  /** Each doctor with the dates they have opened. */
+  doctors: { id: string; label: string; days: { day: string; label: string }[] }[];
   doctorId: string;
   day: string;
-  minDay: string;
-  maxDay: string;
   /** What is open on the day shown, in words; null until a doctor is chosen. */
   summary: string | null;
   open: boolean;
 };
 
 /** Doctor and date on the booking page. The button checks the sessions again and says what is open. */
-export function SlotPicker({ doctors, doctorId, day, minDay, maxDay, summary, open }: Props) {
+export function SlotPicker({ doctors, doctorId, day, summary, open }: Props) {
   const router = useRouter();
   const [checking, startChecking] = useTransition();
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
+  const [chosen, setChosen] = useState(doctorId);
+  const days = doctors.find((d) => d.id === chosen)?.days ?? [];
   const result = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -29,7 +30,7 @@ export function SlotPicker({ doctors, doctorId, day, minDay, maxDay, summary, op
 
   function check(form: HTMLFormElement) {
     const data = new FormData(form);
-    const query = new URLSearchParams({ doctor: String(data.get("doctor")), date: String(data.get("date")) });
+    const query = new URLSearchParams({ doctor: String(data.get("doctor")), date: String(data.get("date") ?? "") });
     startChecking(() => {
       router.replace(`/customer-booking?${query}`, { scroll: false });
       // The address may be the same as before; ask for the free places again anyway.
@@ -49,14 +50,17 @@ export function SlotPicker({ doctors, doctorId, day, minDay, maxDay, summary, op
       >
         <label className="label">
           Doctor
-          <select key={doctorId} name="doctor" className="field" defaultValue={doctorId} required>
+          <select key={doctorId} name="doctor" className="field" defaultValue={doctorId} onChange={(event) => setChosen(event.target.value)} required>
             <option value="" disabled>Choose a doctor</option>
             {doctors.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
           </select>
         </label>
         <label className="label">
           Date
-          <input key={day} type="date" name="date" min={minDay} max={maxDay} defaultValue={day} className="field" required />
+          <select key={`${chosen}:${day}`} name="date" className="field" defaultValue={days.some((d) => d.day === day) ? day : days[0]?.day} disabled={days.length === 0} required>
+            {days.length === 0 && <option value="">{chosen ? "No dates open" : "Choose a doctor first"}</option>}
+            {days.map((d) => <option key={d.day} value={d.day}>{d.label}</option>)}
+          </select>
         </label>
         <button type="submit" className="button-quiet" disabled={checking}>
           {checking && <LoaderCircle size={16} className="animate-spin" aria-hidden />}

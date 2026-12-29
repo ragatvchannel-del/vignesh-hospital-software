@@ -1,7 +1,8 @@
 "use client";
 
 import { Video } from "lucide-react";
-import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect } from "react";
 import { FormMessage } from "@/components/form-message";
 import { joinAsDoctor, joinAsPatient } from "./actions";
 
@@ -17,6 +18,17 @@ export function DoctorJoinButton({ appointmentId, label = "Join video call", com
       {state?.error && <FormMessage error={state.error} />}
     </form>
   );
+}
+
+/** Shows the Join button by itself when the doctor's time comes, if the page is left open. */
+export function OpenLater({ at }: { at: number }) {
+  const router = useRouter();
+  useEffect(() => {
+    const check = () => { if (Date.now() >= at) router.refresh(); };
+    const timer = setInterval(check, 15_000);
+    return () => clearInterval(timer);
+  }, [at, router]);
+  return null;
 }
 
 export function PatientJoinButton({ code }: { code: string }) {

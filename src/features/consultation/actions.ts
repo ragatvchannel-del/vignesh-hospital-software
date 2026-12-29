@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { secretCode } from "@/features/appointments/book";
-import { sessionOver, sessionsOn } from "@/features/appointments/queries";
+import { onlineSessionClosed, onlineSessionsOn } from "@/features/appointments/queries";
 import { SESSIONS } from "@/features/appointments/status";
 import { getSettings } from "@/features/billing/queries";
 import { parseMoney } from "@/features/billing/money";
@@ -14,13 +14,14 @@ import { writeAudit } from "@/lib/audit";
 import { addDays, dayToDb, dbToDay, hasPassed, isDay, today } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { isEmail } from "@/lib/email";
-import { requireModule, requireSignedIn } from "@/lib/session";
+import { getUser, requireModule, requireSignedIn } from "@/lib/session";
 import { siteUrl } from "@/lib/site";
 import { createOrder, gatewayMode, gatewayReady } from "./cashfree";
 import { sendHospitalAlert } from "./booking-email";
 import { confirmBooking } from "./confirm";
 import { bookingOrderId, settleGatewayPayment } from "./gateway";
 import { ensureRoom, joinUrl, videoReady } from "./daily";
+import { claimLink, joinWindow, LINK_IN_USE } from "./join-window";
 import {
   BOOK_DAYS_AHEAD, DESK_ROLES, feeBlocksJoin, isUpiId, upiIdOfLink, isUtr, MAX_UNPAID_PER_PHONE, SETTINGS_ROLES, UNPAID_HOURS,
   type RxItem,
@@ -63,12 +64,14 @@ export async function joinAsDoctor(_: ConsultState, form: FormData): Promise<Con
     if (visit.videoRoom !== room) {
       await db.appointment.update({ where: { id: visit.id }, data: { videoRoom: room } });
     }
-    url = await joinUrl(room, day, { name: user.name, doctor: true });
+    url = await joinUrl(room, { name: user.name, doctor: true });
   } catch (error) {
     return { error: error instanceof Error ? error.message : "The video call could not be started." };
   }
   redirect(url);
 }
+
+const STAFF_ON_LINK = "You are signed in as staff, and this link is only for the patient. Doctors join from the Online consultation page. To test the link, open it in a private window or on another phone.";
 
 /** Opens the Daily.co room for a patient using their secret join code. */
 export async function joinAsPatient(_: ConsultState, form: FormData): Promise<ConsultState> {
@@ -77,11 +80,18 @@ export async function joinAsPatient(_: ConsultState, form: FormData): Promise<Co
   if (!code) return { error: "This link is not valid." };
   const visit = await db.appointment.findFirst({
     where: { joinCode: code, mode: "ONLINE" },
-    select: { id: true, date: true, status: true, videoRoom: true, feeStatus: true, patient: { select: { name: true } } },
+    select: {
+      id: true, date: true, session: true, doctorId: true, status: true, videoRoom: true, joinDevice: true, feeStatus: true, patient: { select: { name: true } },
+    },
   });
   if (!visit) return { error: "This consultation link could not be found." };
   if (visit.status === "CANCELLED") return { error: "This appointment has been cancelled." };
   if (feeBlocksJoin(visit.feeStatus)) return { error: "Please pay the consultation fee on this page first." };
+  // Staff trying the link must not use it up for the patient.
+  if (await getUser()) return { error: STAFF_ON_LINK };
+  const window = await joinWindow(visit);
+  if (window.state !== "OPEN") return { error: window.message };
+  if (!(await claimLink(visit))) return { error: LINK_IN_USE };
 
   const day = dbToDay(visit.date);
   let url: string;
@@ -90,7 +100,7 @@ export async function joinAsPatient(_: ConsultState, form: FormData): Promise<Co
     if (visit.videoRoom !== room) {
       await db.appointment.update({ where: { id: visit.id }, data: { videoRoom: room } });
     }
-    url = await joinUrl(room, day, { name: visit.patient.name, doctor: false });
+    url = await joinUrl(room, { name: visit.patient.name, doctor: false });
   } catch (error) {
     return { error: error instanceof Error ? error.message : "The video call could not be opened. Please try again." };
   }
@@ -116,7 +126,7 @@ const publicBookingSchema = z.object({
     .refine((value) => !value || isEmail(value), "Enter a valid email address, or leave it empty."),
 });
 
-const SESSION_OVER = "This session has already ended, so it cannot be booked any more. Please make a new booking.";
+const SESSION_OVER = "This time is over or no longer open, so it cannot be booked. Please make a new booking.";
 
 export async function createOnlineBooking(_: ConsultState, form: FormData): Promise<ConsultState> {
   const settings = await getSettings();
@@ -138,7 +148,7 @@ export async function createOnlineBooking(_: ConsultState, form: FormData): Prom
   });
   if (!doctor) return { error: "This doctor is not taking online consultations.", values: raw };
 
-  const avail = await sessionsOn(doctor.id, data.date);
+  const avail = await onlineSessionsOn(doctor.id, data.date);
   const slot = avail.sessions.find((s) => s.session === data.session);
   if (slot && hasPassed(data.date, slot.endMinute)) {
     return { error: "That session has already ended. Choose another session or date.", values: raw };
@@ -183,7 +193,7 @@ export async function confirmFreeBooking(_: ConsultState, form: FormData): Promi
   if (booking.status === "CONFIRMED") return { success: "Already confirmed." };
   if (booking.status === "CANCELLED") return { error: "This booking has been cancelled." };
 
-  if (await sessionOver(booking.doctorId, dbToDay(booking.date), booking.session)) return { error: SESSION_OVER };
+  if (await onlineSessionClosed(booking.doctorId, dbToDay(booking.date), booking.session)) return { error: SESSION_OVER };
 
   const result = await confirmBooking({ bookingId: booking.id, payBy: "FREE", staffUserId: null });
   if ("error" in result) return { error: result.error };
@@ -238,7 +248,7 @@ export async function startGatewayPayment(_: ConsultState, form: FormData): Prom
     if (earlier === "PAID" || earlier === "PAID_NEEDS_DESK") redirect(`/customer-booking/${code}`);
   }
 
-  if (await sessionOver(booking.doctorId, dbToDay(booking.date), booking.session)) return { error: SESSION_OVER };
+  if (await onlineSessionClosed(booking.doctorId, dbToDay(booking.date), booking.session)) return { error: SESSION_OVER };
 
   // A fresh order for each attempt; Cashfree does not take the same order id twice.
   const orderId = bookingOrderId(booking.id);

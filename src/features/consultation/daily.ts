@@ -40,14 +40,21 @@ export async function ensureRoom(appointmentId: string, day: string) {
   throw new Error(`The video room could not be made (${made.status}: ${made.info}).`);
 }
 
-/** A link into the room for one person. Doctors are owners and can remove people. */
-export async function joinUrl(room: string, day: string, person: { name: string; doctor: boolean }) {
+/** How long a link into the room can be used after pressing Join. */
+const LINK_MINUTES = 15;
+
+/**
+ * A link into the room for one person. Doctors are owners and can remove
+ * people. The link soon stops working, so copying it out of the address bar
+ * lets nobody else in; people already in the call stay until the room closes.
+ */
+export async function joinUrl(room: string, person: { name: string; doctor: boolean }) {
   const token = await call<{ token: string }>("/meeting-tokens", {
     method: "POST",
     body: JSON.stringify({
       properties: {
         room_name: room, user_name: person.name.slice(0, 60), is_owner: person.doctor,
-        exp: closesAt(day), eject_at_token_exp: true,
+        exp: Math.floor(Date.now() / 1000) + LINK_MINUTES * 60,
       },
     }),
   });

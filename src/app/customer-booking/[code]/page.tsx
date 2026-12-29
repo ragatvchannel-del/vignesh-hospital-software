@@ -17,7 +17,7 @@ import { dbToDay, formatDay } from "@/lib/dates";
 import { PublicFooter } from "@/features/legal/parts";
 import { visitDetailsByJoinCode } from "@/features/consultation/save-link";
 import { SaveLinkCard } from "@/features/consultation/save-link-parts";
-import { sessionOver } from "@/features/appointments/queries";
+import { onlineSessionClosed } from "@/features/appointments/queries";
 import { siteUrl } from "@/lib/site";
 import { emailReady } from "@/lib/email";
 
@@ -48,7 +48,7 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
   const day = dbToDay(booking.date);
   const feeLabel = booking.feePaise === 0 ? "Free" : formatMoney(booking.feePaise);
 
-  const over = booking.status === "AWAITING_PAYMENT" && await sessionOver(booking.doctor.id, day, booking.session);
+  const over = booking.status === "AWAITING_PAYMENT" && await onlineSessionClosed(booking.doctor.id, day, booking.session);
 
   const upi = booking.status === "AWAITING_PAYMENT" && booking.feePaise > 0 ? upiPayment(settings, booking.feePaise, ref) : null;
 
@@ -131,7 +131,7 @@ export default async function PublicBookingStatusPage({ params, searchParams }: 
           {over && (
             <div className="space-y-4">
               <p className="rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">
-                This session has already ended, so please do not pay for this booking. Choose a new time instead.
+                This time is over or no longer open, so please do not pay for this booking. Choose a new time instead.
               </p>
               <Link href={`/customer-booking?doctor=${booking.doctor.id}`} className="button w-full">Choose a new time</Link>
               {booking.feePaise > 0 && (

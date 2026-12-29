@@ -5,12 +5,12 @@ import { CenteredPage } from "@/components/centered-page";
 import { PageHeader } from "@/components/page-header";
 import { BookingForm } from "@/features/appointments/booking-form";
 import { DayControls } from "@/features/appointments/day-controls";
-import { listDoctors, sessionsOn } from "@/features/appointments/queries";
+import { listDoctors, onlineSessionsOn, sessionsOn } from "@/features/appointments/queries";
 import { videoReady } from "@/features/consultation/daily";
 import { formatAge, formatPhone, GENDER_LABELS, patientNumber } from "@/features/patients/format";
 import { PatientList } from "@/features/patients/patient-list";
 import { findPatients } from "@/features/patients/queries";
-import { addDays, formatDay, isDay, today } from "@/lib/dates";
+import { addDays, formatDay, hasPassed, isDay, today } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { requireModule } from "@/lib/session";
 
@@ -30,7 +30,10 @@ export default async function BookPage({ searchParams }: Props) {
   const day = isDay(params.date) && params.date >= now ? params.date : now;
   const doctors = await listDoctors();
   const doctor = doctors.find((d) => d.id === params.doctor) ?? (doctors.length === 1 ? doctors[0] : undefined);
-  const availability = doctor && (await sessionsOn(doctor.id, day));
+  const [availability, online] = doctor
+    ? await Promise.all([sessionsOn(doctor.id, day), onlineSessionsOn(doctor.id, day)])
+    : [undefined, undefined];
+  const onlineSessions = videoReady() ? (online?.sessions ?? []).filter((s) => !hasPassed(day, s.endMinute)) : [];
 
   return (
     <CenteredPage>
@@ -50,7 +53,7 @@ export default async function BookPage({ searchParams }: Props) {
           doctors={doctors.map((d) => ({ id: d.id, label: d.speciality ? `${d.name}, ${d.speciality}` : d.name }))}
           anyDoctor="Choose a doctor"
         />
-        {doctor && availability && (availability.sessions.length > 0 ? (
+        {doctor && availability && (availability.sessions.length > 0 || onlineSessions.length > 0 ? (
           <BookingForm
             key={`${doctor.id}:${day}`}
             patientId={patient.id}
@@ -58,6 +61,7 @@ export default async function BookPage({ searchParams }: Props) {
             date={day}
             isToday={day === now}
             sessions={availability.sessions}
+            onlineSessions={onlineSessions}
             canOnline={videoReady()}
           />
         ) : (

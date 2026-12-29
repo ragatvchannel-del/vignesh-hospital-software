@@ -15,6 +15,13 @@ export const SYSTEM_USERNAMES = [SYSTEM_USERNAME, AUTOPAY_USERNAME, PAYLINK_USER
 
 /** How far ahead patients can book online. */
 export const BOOK_DAYS_AHEAD = 14;
+/** How many days ahead online times can be opened. */
+export const OPEN_DAYS_AHEAD = 28;
+/** Online times starting before 1 pm are the morning session, later ones the evening. */
+export const EVENING_FROM = 13 * 60;
+/** Patients can enter the call from this long before the doctor's time until this long after it. */
+export const JOIN_EARLY_MINUTES = 15;
+export const JOIN_LATE_MINUTES = 60;
 /** Unpaid bookings stop holding anything after this long. */
 export const UNPAID_HOURS = 24;
 /** At most this many unpaid bookings per phone number at once, to stop misuse. */

@@ -5,6 +5,8 @@ import { addDays, dayToDb, today } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { BOOK_DAYS_AHEAD, type RxItem } from "./rules";
 
+const soon = () => ({ gte: dayToDb(today()), lte: dayToDb(addDays(today(), BOOK_DAYS_AHEAD)) });
+
 /** Doctors patients can book for an online video consultation. */
 export function onlineDoctors() {
   return db.user.findMany({
@@ -13,8 +15,8 @@ export function onlineDoctors() {
       id: true,
       name: true,
       speciality: true,
-      hours: { orderBy: { session: "asc" } },
-      leaves: { where: { date: { gte: dayToDb(today()), lte: dayToDb(addDays(today(), BOOK_DAYS_AHEAD)) } }, select: { date: true } },
+      onlineHours: { where: { date: soon() }, orderBy: [{ date: "asc" }, { startMinute: "asc" }] },
+      leaves: { where: { date: soon() }, select: { date: true } },
     },
     orderBy: { name: "asc" },
   });
@@ -41,7 +43,7 @@ export function visitByJoinCode(joinCode: string) {
   return db.appointment.findFirst({
     where: { joinCode, mode: "ONLINE" },
     select: {
-      id: true, date: true, session: true, token: true, status: true, reason: true, videoRoom: true,
+      id: true, doctorId: true, date: true, session: true, token: true, status: true, reason: true, videoRoom: true, joinDevice: true,
       feeStatus: true, feePaise: true, feeUtr: true, feeOrderId: true, feeProblem: true,
       doctor: { select: { name: true, speciality: true } },
       patient: { select: { name: true } },

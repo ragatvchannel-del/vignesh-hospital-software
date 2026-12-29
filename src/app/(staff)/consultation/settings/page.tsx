@@ -51,7 +51,7 @@ export default async function ConsultationSettingsPage() {
           <section className="card p-5 sm:p-6">
             <h2 className="text-base font-semibold">Doctors available online</h2>
             <p className="mt-1 mb-4 text-sm text-muted">
-              Only ticked doctors appear on the public booking page. Their weekly hours and leave apply automatically.
+              Only ticked doctors appear on the public booking page. Patients can book only the dates and times opened in Online times.
             </p>
             {doctors.length === 0 ? (
               <p className="text-sm text-muted">No active doctors found.</p>

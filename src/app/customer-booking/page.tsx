@@ -2,15 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Mark } from "@/components/mark";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { sessionsOn } from "@/features/appointments/queries";
+import { onlineSessionsOn } from "@/features/appointments/queries";
 import { SESSION_LABELS } from "@/features/appointments/status";
 import { formatMoney } from "@/features/billing/money";
 import { getSettings } from "@/features/billing/queries";
 import { PublicBookingForm } from "@/features/consultation/booking-controls";
 import { onlineDoctors } from "@/features/consultation/queries";
-import { BOOK_DAYS_AHEAD } from "@/features/consultation/rules";
 import { SlotPicker } from "@/features/consultation/slot-picker";
-import { addDays, formatDay, formatMinutes, hasPassed, isDay, today } from "@/lib/dates";
+import { dbToDay, formatDay, formatMinutes, hasPassed, today } from "@/lib/dates";
 import { PublicFooter } from "@/features/legal/parts";
 
 export const metadata: Metadata = { title: "Book online consultation" };
@@ -43,19 +42,24 @@ export default async function PublicBookPage({ searchParams }: Props) {
 
   const doctors = await onlineDoctors();
   const now = today();
-  const maxDay = addDays(now, BOOK_DAYS_AHEAD);
+  // The dates each doctor has opened, leaving out leave.
+  const openDays = new Map(doctors.map((d) => {
+    const leave = new Set(d.leaves.map((l) => dbToDay(l.date)));
+    return [d.id, [...new Set(d.onlineHours.map((h) => dbToDay(h.date)))].filter((on) => !leave.has(on))];
+  }));
   const selectedDoctor = doctors.find((d) => d.id === params.doctor) ?? (doctors.length === 1 ? doctors[0] : undefined);
-  const chosenDay = isDay(params.date) && params.date >= now && params.date <= maxDay ? params.date : null;
+  const days = selectedDoctor ? openDays.get(selectedDoctor.id) ?? [] : [];
+  const chosenDay = days.find((on) => on === params.date) ?? null;
   // Sessions that have finished today are shown, but cannot be chosen.
   const sessionsFor = async (doctorId: string, on: string) => {
-    const found = await sessionsOn(doctorId, on);
+    const found = await onlineSessionsOn(doctorId, on);
     const sessions = found.sessions.map((s) => ({ ...s, ended: hasPassed(on, s.endMinute) }));
     return { ...found, sessions, over: sessions.length > 0 && sessions.every((s) => s.ended) };
   };
-  let day = chosenDay ?? now;
-  let availability = selectedDoctor ? await sessionsFor(selectedDoctor.id, day) : null;
-  if (selectedDoctor && !chosenDay && availability?.over) {
-    day = addDays(now, 1);
+  let day = chosenDay ?? days[0] ?? now;
+  let availability = selectedDoctor && days.length > 0 ? await sessionsFor(selectedDoctor.id, day) : null;
+  if (selectedDoctor && !chosenDay && availability?.over && days[1]) {
+    day = days[1];
     availability = await sessionsFor(selectedDoctor.id, day);
   }
   const openSessions = (availability?.sessions ?? []).filter((s) => !s.ended && s.booked < s.maxPatients);
@@ -63,14 +67,13 @@ export default async function PublicBookPage({ searchParams }: Props) {
   let summary: string | null = null;
   if (selectedDoctor && availability) {
     const times = openSessions.map((s) => `${SESSION_LABELS[s.session]} (${formatMinutes(s.startMinute)} to ${formatMinutes(s.endMinute)})`);
-    const why = availability.onLeave ? "is on leave"
-      : availability.over ? "has finished all sessions"
-      : availability.sessions.length > 0 ? "has no places left"
-      : "has no sessions";
+    const why = availability.over ? "has finished all sessions"
+      : "has no places left";
     summary = times.length > 0
       ? `Open on ${dayName}: ${times.join(" and ")}.`
       : `${selectedDoctor.name} ${why} on ${dayName}. Choose another date.`;
   }
+  if (selectedDoctor && days.length === 0) summary = `${selectedDoctor.name} has no online times open right now. Please check again later.`;
   const feeLabel = settings.onlineFeePaise === 0 ? "Free" : formatMoney(settings.onlineFeePaise);
 
   return (
@@ -94,8 +97,9 @@ export default async function PublicBookPage({ searchParams }: Props) {
           ) : (
             <>
               <SlotPicker
-                doctors={doctors.map((d) => ({ id: d.id, label: d.speciality ? `${d.name} (${d.speciality})` : d.name }))}
-                doctorId={selectedDoctor?.id ?? ""} day={day} minDay={now} maxDay={maxDay}
+                doctors={doctors.map((d) => ({ id: d.id, label: d.speciality ? `${d.name} (${d.speciality})` : d.name,
+                  days: (openDays.get(d.id) ?? []).map((on) => ({ day: on, label: formatDay(on, { weekday: "short", day: "numeric", month: "short" }) })) }))}
+                doctorId={selectedDoctor?.id ?? ""} day={day}
                 summary={summary} open={openSessions.length > 0}
               />
 

@@ -36,6 +36,7 @@ model User {
   speciality         String?
   hours              DoctorHours[]
   leaves             DoctorLeave[]
+  onlineHours        OnlineHours[]
   appointments       Appointment[]
   billsMade          Bill[]           @relation("BillMadeBy")
   billsCancelled     Bill[]           @relation("BillCancelledBy")
@@ -181,6 +182,21 @@ model DoctorLeave {
   @@id([doctorId, date])
 }
 
+/// A date and time the doctor has opened for online consultations. Patients can
+/// book video calls only in these; the weekly hours are for clinic visits.
+model OnlineHours {
+  doctorId    String
+  doctor      User       @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  date        DateTime   @db.Date
+  session     DaySession
+  /// Minutes after midnight.
+  startMinute Int
+  endMinute   Int
+  maxPatients Int
+
+  @@id([doctorId, date, session])
+}
+
 enum AppointmentStatus {
   BOOKED
   WAITING
@@ -219,6 +235,9 @@ model Appointment {
   joinCode      String?           @unique
   /// The Daily room, made when someone first joins.
   videoRoom     String?
+  /// Marks the one phone or browser that opened the call with the patient's
+  /// link, as a hash of its cookie. Others are refused until staff reset it.
+  joinDevice    String?
   /// Online visits booked by staff: the patient pays this fee before the join
   /// link lets them in. Empty when no fee applies (clinic visits, online
   /// bookings already paid on the booking page, visits made before the lock).

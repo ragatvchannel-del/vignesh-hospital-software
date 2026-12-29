@@ -40,7 +40,7 @@ export function PublicBookingForm({ doctorId, date, sessions, feeLabel }: Bookin
                 <span>
                   <span className="block font-medium">{SESSION_LABELS[session]}</span>
                   <span className="block text-sm text-muted">{formatMinutes(startMinute)} to {formatMinutes(endMinute)}</span>
-                  <span className="block text-sm">{ended ? "Time over" : closed ? "Full" : `${maxPatients - booked} places free`}</span>
+                  <span className="block text-sm">{ended ? "Time over" : closed ? "Full" : `${maxPatients - booked} ${maxPatients - booked === 1 ? "place" : "places"} free`}</span>
                 </span>
               </label>
             );

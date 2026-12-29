@@ -15,7 +15,8 @@ import { UpiPayBox } from "@/features/consultation/upi-pay-box";
 import { settleVisitFee } from "@/features/consultation/visit-fee";
 import { videoReady } from "@/features/consultation/daily";
 import { visitByJoinCode } from "@/features/consultation/queries";
-import { PatientJoinButton } from "@/features/consultation/video-button";
+import { joinWindow, LINK_IN_USE, usedElsewhere } from "@/features/consultation/join-window";
+import { OpenLater, PatientJoinButton } from "@/features/consultation/video-button";
 import { dbToDay, formatDay } from "@/lib/dates";
 import { PublicFooter } from "@/features/legal/parts";
 import { visitDetailsByJoinCode, visitRef } from "@/features/consultation/save-link";
@@ -49,6 +50,8 @@ export default async function JoinCallPage({ params, searchParams }: Props) {
   const saved = cancelled || over ? null : await visitDetailsByJoinCode(code, origin, settings.name);
   // Online visits booked by staff: the fee comes first, then the join button.
   const locked = !cancelled && !over && feeBlocksJoin(visit.feeStatus);
+  const window = await joinWindow(visit);
+  const taken = window.state === "OPEN" && await usedElsewhere(visit);
   const feeLabel = formatMoney(visit.feePaise ?? 0);
   const backFromGateway = query.paid === "1" && visit.feeStatus === "UNPAID";
   const upi = locked && visit.feeStatus === "UNPAID" ? upiPayment(settings, visit.feePaise ?? 0, visitRef(code)) : null;
@@ -148,12 +151,18 @@ export default async function JoinCallPage({ params, searchParams }: Props) {
                 </>
               )}
             </div>
+          ) : window.state !== "OPEN" || taken ? (
+            <>
+              <p className="rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">{window.state !== "OPEN" ? window.message : LINK_IN_USE}</p>
+              {window.state === "EARLY" && <OpenLater at={window.opensAt} />}
+            </>
           ) : ready ? (
             <div className="space-y-3">
               <PatientJoinButton code={code} />
               <p className="flex items-start gap-2 text-xs text-muted">
                 <Video size={14} aria-hidden className="mt-0.5 shrink-0" />
                 Allow camera and microphone access when your browser asks. You will join a private video room with your doctor.
+                The call will work only on the phone or browser you join with first, so do not share this link.
               </p>
             </div>
           ) : (
@@ -163,7 +172,7 @@ export default async function JoinCallPage({ params, searchParams }: Props) {
             </p>
           )}
 
-          {saved && <SaveLinkCard visit={saved.details} calendarHref={`/join/${code}/calendar`} reference={visitRef(code)} />}
+          {saved && !taken && window.state !== "OVER" && <SaveLinkCard visit={saved.details} calendarHref={`/join/${code}/calendar`} reference={visitRef(code)} />}
 
           {visit.prescription && (
             <div className="border-t border-line pt-4">

@@ -34,18 +34,22 @@ export async function bookSlot(tx: Prisma.TransactionClient, slot: Slot) {
   const patient = await tx.patient.findUnique({ where: { id: patientId }, select: { id: true } });
   if (!doctor || !patient) return { error: "The doctor or patient could not be found." } as const;
 
-  const hours = await tx.doctorHours.findUnique({ where: { doctorId_session: { doctorId, session } } });
+  // Online visits only in the dates and times opened for them; clinic visits in the weekly hours.
+  const weekly = mode === "CLINIC" ? await tx.doctorHours.findUnique({ where: { doctorId_session: { doctorId, session } } }) : null;
+  const hours = mode === "ONLINE"
+    ? await tx.onlineHours.findUnique({ where: { doctorId_date_session: { doctorId, date: dbDate, session } } })
+    : weekly?.weekdays.includes(weekdayOf(date)) ? weekly : null;
   const leave = await tx.doctorLeave.findUnique({ where: { doctorId_date: { doctorId, date: dbDate } } });
-  if (!hours?.weekdays.includes(weekdayOf(date)) || leave) return { error: "The doctor is not available in this session." } as const;
+  if (!hours || leave) return { error: "The doctor is not available in this session." } as const;
 
   const existing = await tx.appointment.findMany({
     where: { doctorId, date: dbDate },
-    select: { patientId: true, session: true, token: true, status: true },
+    select: { patientId: true, session: true, token: true, status: true, mode: true },
   });
   const open = existing.filter((a) => a.status !== "CANCELLED");
   const same = open.find((a) => a.patientId === patientId && a.status !== "DONE" && a.status !== "NO_SHOW");
   if (same) return { error: `This patient already has token ${same.token} with this doctor on this day.` } as const;
-  if (open.filter((a) => a.session === session).length >= hours.maxPatients) {
+  if (open.filter((a) => a.session === session && a.mode === mode).length >= hours.maxPatients) {
     return { error: `The ${SESSION_LABELS[session].toLowerCase()} session is full.` } as const;
   }
 

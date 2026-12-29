@@ -1,18 +1,36 @@
 import "server-only";
 import type { DaySession } from "@/generated/prisma/enums";
-import { formatDay, formatMinutes } from "@/lib/dates";
+import { dayToDb, dbToDay, formatDay, formatMinutes } from "@/lib/dates";
 import { db } from "@/lib/db";
 
-/** Used when the doctor has no hours set for the session. */
+/** Used when nothing else says when the session is. */
 const DEFAULT_HOURS: Record<DaySession, [number, number]> = { MORNING: [9 * 60, 13 * 60], EVENING: [17 * 60, 20 * 60] };
 
 export type VisitTime = { day: string; startMinute: number; endMinute: number };
 
 /** When the doctor sees online patients in that session. */
 export async function visitTime(doctorId: string, day: string, session: DaySession): Promise<VisitTime> {
-  const hours = await db.doctorHours.findUnique({ where: { doctorId_session: { doctorId, session } }, select: { startMinute: true, endMinute: true } });
+  const select = { startMinute: true, endMinute: true };
+  // Visits booked before online times existed used the weekly hours.
+  const hours = await db.onlineHours.findUnique({ where: { doctorId_date_session: { doctorId, date: dayToDb(day), session } }, select })
+    ?? await db.doctorHours.findUnique({ where: { doctorId_session: { doctorId, session } }, select });
   const [startMinute, endMinute] = hours ? [hours.startMinute, hours.endMinute] : DEFAULT_HOURS[session];
   return { day, startMinute, endMinute };
+}
+
+/** The same for many visits, with two lookups in all. */
+export async function visitTimes(visits: { id: string; doctorId: string; day: string; session: DaySession }[]) {
+  const doctorId = { in: [...new Set(visits.map((v) => v.doctorId))] };
+  const [opened, weekly] = await Promise.all([
+    db.onlineHours.findMany({ where: { doctorId, date: { in: [...new Set(visits.map((v) => v.day))].map(dayToDb) } } }),
+    db.doctorHours.findMany({ where: { doctorId } }),
+  ]);
+  return new Map(visits.map((v): [string, VisitTime] => {
+    const mine = (h: { doctorId: string; session: DaySession }) => h.doctorId === v.doctorId && h.session === v.session;
+    const hours = opened.find((h) => mine(h) && dbToDay(h.date) === v.day) ?? weekly.find(mine);
+    const [startMinute, endMinute] = hours ? [hours.startMinute, hours.endMinute] : DEFAULT_HOURS[v.session];
+    return [v.id, { day: v.day, startMinute, endMinute }];
+  }));
 }
 
 export const timeLabel = (time: VisitTime) =>

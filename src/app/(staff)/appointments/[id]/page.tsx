@@ -14,6 +14,8 @@ import { videoReady } from "@/features/consultation/daily";
 import { PrescriptionForm } from "@/features/consultation/prescription-form";
 import { prescriptionFor } from "@/features/consultation/queries";
 import { DoctorJoinButton } from "@/features/consultation/video-button";
+import { timeLabel, visitTime } from "@/features/consultation/save-link";
+import { ResetLinkButton } from "@/features/consultation/times-form";
 import { DESK_ROLES, FEE_LABELS, FEE_STYLES, feeBlocksJoin } from "@/features/consultation/rules";
 import { VisitFeeDesk } from "@/features/consultation/visit-fee-parts";
 import { formatMoney } from "@/features/billing/money";
@@ -56,7 +58,7 @@ export default async function AppointmentPage({ params, searchParams }: Props) {
   const visit = await db.appointment.findFirst({
     where: { id: visitId, ...(isDoctor && { doctorId: user.id }) },
     select: {
-      id: true, date: true, session: true, token: true, status: true, mode: true, joinCode: true,
+      id: true, date: true, session: true, token: true, status: true, mode: true, joinCode: true, joinDevice: true, doctorId: true,
       feeStatus: true, feePaise: true, feeUtr: true, feeOrderId: true, feeProblem: true,
       reason: true, cancelReason: true, arrivedAt: true, startedAt: true, finishedAt: true,
       diagnosis: isDoctor, doctorNotes: isDoctor,
@@ -75,13 +77,16 @@ export default async function AppointmentPage({ params, searchParams }: Props) {
 
   const day = dbToDay(visit.date);
   const { patient } = visit;
+  const when = visit.mode === "ONLINE"
+    ? timeLabel(await visitTime(visit.doctorId, day, visit.session))
+    : `${formatDay(day)}, ${SESSION_LABELS[visit.session].toLowerCase()}`;
   const steps = nextSteps(visit.status, day, today());
   const joinUrl = visit.mode === "ONLINE" && visit.joinCode ? `${origin}/join/${visit.joinCode}` : null;
   const ready = videoReady();
 
   const details = [
     ["Doctor", visit.doctor.name],
-    ["Date", `${formatDay(day)}, ${SESSION_LABELS[visit.session].toLowerCase()}`],
+    ["Date", when],
     ["Visit type", visit.mode === "ONLINE" ? "Online video consultation" : "In clinic"],
     ["Reason", visit.reason],
     ["Phone", formatPhone(patient.phone)],
@@ -95,7 +100,7 @@ export default async function AppointmentPage({ params, searchParams }: Props) {
   const feeLabel = formatMoney(visit.feePaise ?? 0);
   const feeDue = feeBlocksJoin(visit.feeStatus);
   const joinMessage = joinUrl
-    ? `Dear ${patient.name}, your online consultation with ${visit.doctor.name} is on ${formatDay(day)} (${SESSION_LABELS[visit.session].toLowerCase()}), token ${visit.token}. ${feeDue ? `Please pay the consultation fee of ${feeLabel} on this page, then join the video call there: ` : "Join the video call here: "}${joinUrl}`
+    ? `Dear ${patient.name}, your online consultation with ${visit.doctor.name} is on ${when}, token ${visit.token}. ${feeDue ? `Please pay the consultation fee of ${feeLabel} on this page, then join the video call there: ` : "Join the video call here: "}${joinUrl}`
     : "";
 
   const labCard = showLab && (
@@ -158,6 +163,12 @@ export default async function AppointmentPage({ params, searchParams }: Props) {
               compact
             />
           </div>
+          <p className="text-sm text-muted">
+            {visit.joinDevice
+              ? "The patient has joined with this link. It now works only on that phone or browser."
+              : "Only for the patient. It opens the call at the doctor's time, and only on the first phone or browser that joins."}
+          </p>
+          {visit.joinDevice && <ResetLinkButton appointmentId={visit.id} />}
         </div>
       )}
     </section>

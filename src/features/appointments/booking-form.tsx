@@ -7,11 +7,13 @@ import { bookAppointment } from "./actions";
 import type { SessionOption } from "./queries";
 import { SESSION_LABELS } from "./status";
 
-type Props = { patientId: string; doctorId: string; date: string; isToday: boolean; sessions: SessionOption[]; canOnline: boolean };
+type Props = { patientId: string; doctorId: string; date: string; isToday: boolean; sessions: SessionOption[]; onlineSessions: SessionOption[]; canOnline: boolean };
 
-export function BookingForm({ patientId, doctorId, date, isToday, sessions, canOnline }: Props) {
+export function BookingForm({ patientId, doctorId, date, isToday, sessions: clinicSessions, onlineSessions, canOnline }: Props) {
   const [state, action, pending] = useActionState(bookAppointment, undefined);
-  const [online, setOnline] = useState(false);
+  const [online, setOnline] = useState(clinicSessions.length === 0);
+  // Video calls can only go in the times opened for them.
+  const sessions = online ? onlineSessions : clinicSessions;
   const firstFree = sessions.find((option) => option.booked < option.maxPatients)?.session;
   return (
     // React clears a form after its action runs; keep what was chosen instead.
@@ -20,13 +22,18 @@ export function BookingForm({ patientId, doctorId, date, isToday, sessions, canO
       <input type="hidden" name="doctorId" value={doctorId} />
       <input type="hidden" name="date" value={date} />
       <fieldset>
-        <legend className="label mb-1.5">Session</legend>
+        <legend className="label mb-1.5">{online ? "Online time" : "Session"}</legend>
+        {sessions.length === 0 && (
+          <p className="rounded-lg bg-wait-soft px-4 py-3 text-sm text-wait">
+            {online ? "No online time is open on this date. Open one in Online consultation, Online times, or choose another date." : "The doctor has no clinic hours on this date."}
+          </p>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           {sessions.map(({ session, startMinute, endMinute, booked, maxPatients }) => {
             const full = booked >= maxPatients;
             return (
               <label
-                key={session}
+                key={`${online}:${session}`}
                 className={`flex items-start gap-3 rounded-lg border border-control p-4 has-checked:border-brand has-checked:bg-brand-soft ${full ? "opacity-60" : "cursor-pointer"}`}
               >
                 <input type="radio" name="session" value={session} defaultChecked={session === firstFree} disabled={full} className="check mt-1" required />
